@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Orbitron", sans-serif;
+  --font-tech: "Chakra Petch", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-crimson-glow: #ff1e2d;
+  --color-crimson-deep: #8d0801;
+  --color-obsidian: #050507;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #050507;
+    color: #f4f4f5;
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* Prevent iOS Safari auto-zoom when focusing form inputs */
+  @media (max-width: 767px) {
+    input:not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  /* Cross-browser touch-friendly slider thumb for Android & iOS */
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 22px;
+    width: 22px;
+    border-radius: 9999px;
+    background: #ff1e2d;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 12px rgba(255, 30, 45, 0.8);
+    cursor: pointer;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    height: 22px;
+    width: 22px;
+    border-radius: 9999px;
+    background: #ff1e2d;
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 12px rgba(255, 30, 45, 0.8);
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #07070a;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #ff1e2d, #6b050b);
+    border-radius: 9999px;
+  }
+}
+
+/* Brushed chrome typography matching VentureX poster */
+.text-chrome {
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #e4e4e7 28%,
+    #9ca3af 52%,
+    #f4f4f5 76%,
+    #71717a 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(255, 255, 255, 0.14));
+}
+
+/* Glowing crimson X gradient */
+.text-crimson-x {
+  background: linear-gradient(
+    155deg,
+    #ff7a85 0%,
+    #ff1e2d 35%,
+    #b80415 72%,
+    #ff3b48 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(255, 30, 45, 0.85))
+    drop-shadow(0 0 48px rgba(255, 30, 45, 0.45));
+}
+
+/* Cybernetic chamfered card silhouette (matches poster's hex/beveled boxes) */
+.cyber-chamfer {
+  clip-path: polygon(
+    18px 0%,
+    calc(100% - 18px) 0%,
+    100% 18px,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    18px 100%,
+    0% calc(100% - 18px),
+    0% 18px
+  );
+}
+
+.cyber-chamfer-sm {
+  clip-path: polygon(
+    10px 0%,
+    calc(100% - 10px) 0%,
+    100% 10px,
+    100% calc(100% - 10px),
+    calc(100% - 10px) 100%,
+    10px 100%,
+    0% calc(100% - 10px),
+    0% 10px
+  );
+}
+
+/* Animated specular sweep for buttons */
+@keyframes sweep-shine {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-24deg);
+  }
+}
+
+.btn-shine-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shine-sweep::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-24deg);
+  transition: none;
+  pointer-events: none;
+}
+
+.btn-shine-sweep:hover::after {
+  animation: sweep-shine 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Subtle cyber grid backdrop */
+.cyber-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(255, 30, 45, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 30, 45, 0.055) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
+
+@keyframes pulse-red-aura {
+  0%, 100% {
+    box-shadow: 0 0 18px rgba(255, 30, 45, 0.25), inset 0 0 14px rgba(255, 30, 45, 0.12);
+  }
+  50% {
+    box-shadow: 0 0 32px rgba(255, 30, 45, 0.5), inset 0 0 22px rgba(255, 30, 45, 0.22);
+  }
+}
+
+.animate-red-aura {
+  animation: pulse-red-aura 3.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-red-aura,
+  .btn-shine-sweep:hover::after {
+    animation: none !important;
+  }
+}
