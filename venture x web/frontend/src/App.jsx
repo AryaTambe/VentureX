@@ -7,6 +7,7 @@ import Hero from './components/Hero'
 import BrandsBanner from './components/BrandsBanner'
 import EventsArena from './components/EventsArena'
 import SpotlightFeatures from './components/SpotlightFeatures'
+import AboutAndRules from './components/AboutAndRules'
 import RegistrationSection from './components/RegistrationSection'
 import Footer from './components/Footer'
 import { EventDetailModal } from './components/EventModal'
@@ -110,6 +111,8 @@ export default function App() {
 
         <BrandsBanner />
 
+        <AboutAndRules showRules={false} />
+
         <EventsArena
           selectedIds={selectedEventIds}
           onSelectForRegister={handleSelectAndJumpRegister}
@@ -117,6 +120,8 @@ export default function App() {
         />
 
         <SpotlightFeatures onQuickSelectEvent={handleSelectAndJumpRegister} />
+
+        <AboutAndRules showAbout={false} />
 
         <RegistrationSection
           authUser={authUser}

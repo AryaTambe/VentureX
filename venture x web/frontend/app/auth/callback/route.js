@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
 import { createSupabaseUserClient } from '../../../src/lib/server/supabase-user'
-import { getSafeLocalRedirect } from '../../../src/lib/server/safe-local-redirect'
 
 export async function GET(request) {
   const requestUrl = new URL(request.url)
@@ -8,7 +7,10 @@ export async function GET(request) {
   const tokenHash = requestUrl.searchParams.get('token_hash')
   const type = requestUrl.searchParams.get('type')
   const requestedNext = requestUrl.searchParams.get('next')
-  const nextUrl = getSafeLocalRedirect(requestUrl, requestedNext)
+  const next =
+    requestedNext?.startsWith('/') && !requestedNext.startsWith('//')
+      ? requestedNext
+      : '/dashboard'
 
   const supabase = await createSupabaseUserClient()
 
@@ -38,5 +40,5 @@ export async function GET(request) {
     console.error('Could not clear the verification session:', signOutError.message)
   }
 
-  return NextResponse.redirect(nextUrl)
+  return NextResponse.redirect(new URL(next, requestUrl.origin))
 }

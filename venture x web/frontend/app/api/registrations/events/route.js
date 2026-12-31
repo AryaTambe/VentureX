@@ -5,8 +5,6 @@ import { createSupabaseAdminClient } from '../../../../src/lib/server/supabase-a
 import { createSupabaseUserClient } from '../../../../src/lib/server/supabase-user'
 
 const MAX_DECK_SIZE = 10 * 1024 * 1024
-const MAX_REQUEST_SIZE = MAX_DECK_SIZE + 1024 * 1024
-const MAX_REGISTRATION_JSON_SIZE = 64 * 1024
 const DECK_TYPES = {
   '.pdf': 'application/pdf',
   '.ppt': 'application/vnd.ms-powerpoint',
@@ -110,62 +108,14 @@ function csvSafeFilename(value) {
   return `${baseName || 'pitch-deck'}${extension || ''}`
 }
 
-async function parseBoundedFormData(request) {
-  const contentType = request.headers.get('content-type')
-  if (!contentType?.toLowerCase().startsWith('multipart/form-data;')) {
-    throw new Error('INVALID_FORM_DATA')
-  }
-
-  const declaredLength = Number(request.headers.get('content-length'))
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_REQUEST_SIZE) {
-    throw new Error('REQUEST_TOO_LARGE')
-  }
-
-  const reader = request.body?.getReader()
-  if (!reader) throw new Error('INVALID_FORM_DATA')
-  const chunks = []
-  let totalSize = 0
-
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    totalSize += value.byteLength
-    if (totalSize > MAX_REQUEST_SIZE) {
-      await reader.cancel()
-      throw new Error('REQUEST_TOO_LARGE')
-    }
-    chunks.push(value)
-  }
-
-  const body = new Uint8Array(totalSize)
-  let offset = 0
-  for (const chunk of chunks) {
-    body.set(chunk, offset)
-    offset += chunk.byteLength
-  }
-  return new Response(body, { headers: { 'content-type': contentType } }).formData()
-}
-
-function fileContentType(file, extension, buffer) {
+function fileContentType(file, extension) {
   const expectedType = DECK_TYPES[extension]
-  if (!expectedType || file.size < 1 || file.size > MAX_DECK_SIZE || !buffer) {
+  if (!expectedType || file.size < 1 || file.size > MAX_DECK_SIZE) {
     return null
   }
   if (file.type && file.type !== expectedType) {
     return null
   }
-
-  const isPdf = extension === '.pdf' && buffer.subarray(0, 5).toString('ascii') === '%PDF-'
-  const isPowerPoint =
-    extension === '.ppt' &&
-    buffer.subarray(0, 8).equals(Buffer.from('D0CF11E0A1B11AE1', 'hex'))
-  const isPowerPointOpenXml =
-    extension === '.pptx' &&
-    buffer.subarray(0, 4).equals(Buffer.from('504B0304', 'hex')) &&
-    buffer.includes(Buffer.from('[Content_Types].xml')) &&
-    buffer.includes(Buffer.from('ppt/presentation.xml'))
-  if (!isPdf && !isPowerPoint && !isPowerPointOpenXml) return null
-
   return expectedType
 }
 
@@ -190,25 +140,9 @@ export async function POST(request) {
   let formData
   let body
   try {
-    formData = await parseBoundedFormData(request)
-    const entries = [...formData.entries()]
-    if (
-      entries.length > 2 ||
-      entries.some(([name]) => !['registration', 'deckFile'].includes(name)) ||
-      formData.getAll('registration').length !== 1 ||
-      formData.getAll('deckFile').length > 1
-    ) {
-      return Response.json({ error: 'Registration form contains unexpected fields.' }, { status: 400 })
-    }
-    const registrationJson = formData.get('registration')
-    if (typeof registrationJson !== 'string' || registrationJson.length > MAX_REGISTRATION_JSON_SIZE) {
-      return Response.json({ error: 'Registration details are too large or missing.' }, { status: 400 })
-    }
-    body = JSON.parse(registrationJson)
-  } catch (error) {
-    if (error?.message === 'REQUEST_TOO_LARGE') {
-      return Response.json({ error: 'Registration request is too large.' }, { status: 413 })
-    }
+    formData = await request.formData()
+    body = JSON.parse(String(formData.get('registration') || ''))
+  } catch {
     return Response.json({ error: 'Registration details must be valid form data.' }, { status: 400 })
   }
 
@@ -246,11 +180,9 @@ export async function POST(request) {
   }
   let deckContentType = null
   let deckName = ''
-  let deckBuffer = null
   if (deckFile) {
     const extension = deckFile.name.toLowerCase().match(/\.[^.]+$/)?.[0] || ''
-    deckBuffer = Buffer.from(await deckFile.arrayBuffer())
-    deckContentType = fileContentType(deckFile, extension, deckBuffer)
+    deckContentType = fileContentType(deckFile, extension)
     if (!deckContentType) {
       return Response.json(
         { error: 'Choose a valid PDF, PPT, or PPTX file smaller than 10 MB.' },
@@ -335,7 +267,7 @@ export async function POST(request) {
     uploadedPath = `${user.id}/${randomUUID()}-${deckName}`
     const { error } = await admin.storage
       .from('venturex-startup-decks')
-      .upload(uploadedPath, deckBuffer, {
+      .upload(uploadedPath, Buffer.from(await deckFile.arrayBuffer()), {
         contentType: deckContentType,
         upsert: false,
       })

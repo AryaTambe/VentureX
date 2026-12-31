@@ -50,10 +50,46 @@ export const EVENTS = [
         description: 'Finalists pitch their ventures in the grand final.',
       },
     ],
-    rules: [
-      'The tournament has three progressive levels: Brain Battle, The Founder Face-Off, and The Startup Mic.',
-      'Participants advance through the levels toward the grand finals.',
-      'Startup Mic finalists may submit their pitch deck and venture details below.',
+    ruleGroups: [
+      {
+        title: 'Brain Battle',
+        rules: [
+          'Participation can be individual or in teams of 2 members.',
+          'Questions will cover General Knowledge, Technology, Science, Logical Reasoning and Current Affairs.',
+          'Each level will have a specific time limit.',
+          'Participants must answer independently without external assistance.',
+          'Use of mobile phones, smartwatches or other electronic devices is strictly prohibited.',
+          'Only shortlisted participants/teams will qualify for the next round.',
+          'Any unfair practice may lead to disqualification.',
+          "Judges' and organisers' decisions will be final.",
+        ],
+      },
+      {
+        title: 'The Founder Face-Off',
+        rules: [
+          'Participants must present an original business idea or startup concept.',
+          'Each participant/team will be given a specific time limit for solving and pitching the crisis.',
+          'It will be a 1v1 among teams; the best one shall win.',
+          'The pitch must cover how to tackle the crisis, the problem, proposed solution, target audience and business model.',
+          "Participants must answer judges' questions confidently and independently.",
+          'Use of mobile phones or external assistance during the pitch is prohibited unless permitted for presentations.',
+          'Creativity, innovation, feasibility and presentation skills will be considered for judging.',
+          'Only shortlisted participants/teams will qualify for the next round.',
+          'Any plagiarism or unfair practice may lead to disqualification.',
+          "Judges' and organisers' decisions will be final.",
+        ],
+      },
+      {
+        title: 'The Startup Mic',
+        rules: [
+          'Each participant/team will be given a specific time limit to speak.',
+          'Content should be original, relevant and engaging.',
+          'Confidence, communication skills, creativity and audience engagement will be considered for judging.',
+          'Participants must complete their presentation within the allotted time.',
+          'Any inappropriate behaviour may lead to disqualification.',
+          "Judges' and organisers' decisions will be final.",
+        ],
+      },
     ],
     extraFields: [
       {
@@ -154,10 +190,12 @@ export const EVENTS = [
     description:
       'Showcase any talent you possess—comedy, music, beatboxing, magic, poetry, mimicry, or chaos! Lock in your own self-rating out of 10 before performing. If your prediction matches the judges’ score, you win.',
     rules: [
-      'Any stage talent is welcome—no tech requirement.',
-      'Before or right as you step up, rate your own performance from 1 to 10.',
-      'If your self-score exactly matches the judges’ score, you enter the Winners Circle.',
-      'If more than one participant matches their score, the prize pool is split equally.',
+      'Each participant/team will be given a specific time limit for their performance.',
+      'Participants must showcase their creativity, humour and spontaneity.',
+      'Vulgarity, abusive language, personal attacks and discriminatory content are strictly prohibited.',
+      'Confidence, originality, audience engagement and entertainment value will be considered for judging.',
+      'Any inappropriate behaviour may lead to disqualification.',
+      "Judges' and organisers' decisions will be final.",
     ],
     extraFields: [
       {
