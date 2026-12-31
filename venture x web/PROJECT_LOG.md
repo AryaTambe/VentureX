@@ -5,15 +5,15 @@ This file preserves the conversation and provides a handoff for future work. It 
 ## Current handoff — 2026-12-31
 
 - Project: Next.js 16 / React 19 site in `frontend/`, Supabase schema and setup in `backend/`.
-- Attendee account: signup collects full name, username, email, password, phone, college, course, and study year. Birthdate and email verification were removed; Supabase email confirmations must be disabled. Password login supports email or username.
+- Attendee account: signup collects full name, username, email, password, phone, college, course, and study year. Birthdate and email verification were removed from the flow. Supabase Auth's **Confirm email** setting is disabled (verified 2026-12-31), so signup does not require an email verification message and email ownership is not checked. Password login supports email or username.
 - Main entry pass: signup/login leads to `/my-passes`, which provides an SVG download containing a real QR code for the attendee token. QR scanning/check-in is not implemented.
 - Event enrollment: the site lists two entries: Venture Tournament (Brain Battle, Founder Face-Off, Startup Mic) and Kirti Got Latent. Signed-in attendees enroll through the existing event form; submissions are stored in Supabase.
 - Admin: `/admin` is gated by the existing Supabase profile `admin` role, not a hardcoded password. The console lists participant/event data and exports CSV files that Excel can open.
 - Team handoff: [REGISTRATION_WORKFLOW.md](<D:/venture x web/venture x web/REGISTRATION_WORKFLOW.md>) explains the agreed participant/admin flow, data locations, setup, and current blocker; [backend/README.md](<D:/venture x web/venture x web/backend/README.md>) links to it.
-- Database setup status: a read-only Supabase schema check found the core tables and earlier profile fields available, but `profiles.course` and `profiles.study_year` are missing. This confirms `20261231100000_separate_course_and_study_year.sql` has not taken effect. No remote schema or participant data was changed by the check. Supabase CLI is not installed or linked in this workspace.
-- Current blocker: signup returned “Database error saving new user.” The latest profile migration is missing; if the error persists after applying it, inspect Supabase Auth/Postgres logs for the profile-trigger error. The signup form now describes both possibilities. The pass page/API explain when the attendee-registration table is missing.
-- Verification: `npm run build` passed from `frontend/`. The dev server is running at `http://localhost:3101`; the homepage, `/api/health`, and `/sign-in?mode=signup` return HTTP 200. Health reports that environment variables are configured, which does not confirm database connectivity or migration status. No successful account creation, pass download, or event enrollment has been confirmed. No production data change has been verified.
-- Next: apply migrations in Supabase; verify email confirmations are off; then retry signup once and test pass download, both event forms, admin lists, and CSV exports with test data. Confirm whether any account record already exists before retrying to avoid duplicate signup attempts.
+- Database setup status: the configured Supabase project was checked read-only; the profile and event-registration schema from the earlier migrations was present, while `profiles.course` and `profiles.study_year` were initially missing. The approved `20261231100000_separate_course_and_study_year.sql` migration has since been applied through the SQL Editor, and a read-only postflight confirmed both columns. No account or participant record was created.
+- Current blocker: the schema blocker is fixed and Supabase Auth's **Confirm email** setting is disabled; it remained unchecked after reloading the settings page. Signup still needs a retry. If it fails, inspect Supabase Auth/Postgres logs for the profile-trigger error. The signup form explains how to check migration state without rerunning applied migrations.
+- Verification: `npm.cmd test` passes 5 focused tests and `npm.cmd run build` passes. The prior local checks confirmed the homepage, `/api/health`, and `/sign-in?mode=signup` returned HTTP 200; health only confirms environment variables are present. This work did not create a test account, and no successful account creation, pass download, or event enrollment has been confirmed.
+- Next: retry signup once. If successful, test pass download, both event forms, admin lists, and CSV exports with fabricated test data; if it fails, inspect Supabase Auth/Postgres logs before another attempt.
 
 ## Conversation transcript
 
@@ -418,3 +418,21 @@ Keep the App Password private—enter it only in Supabase, not here or in `.env.
 - Implemented the two-event structure, separate profile fields, no-verification signup UX (requires disabling Supabase email confirmations), attendee `/my-passes` page, and a downloadable SVG pass with a real QR code derived from the attendee token. Event enrollment now confirms enrollment without pretending to generate the main pass. Admin data and exports use the separate course/year fields; exports remain CSV as requested, which Excel opens.
 - Added migration `20261231100000_separate_course_and_study_year.sql`; it is local only and has not been applied to Supabase. No remote data or credentials were changed.
 - First production build passed after the main changes; some follow-up cleanup was made afterward and still needs a final build. Next: finish updating the project rules/log, run the final build and focused checks, then apply all migrations in timestamp order and disable Supabase email confirmations before testing signup, pass download, event registration, and admin exports with fabricated data.
+
+## Continuation entry — 2026-12-31 16:59 local
+
+- User reported signup failing with “Database error saving new user.” A read-only Supabase REST schema preflight confirmed the earlier profile and event-registration schema is present, but `profiles.course` and `profiles.study_year` are missing (`42703`). No account was created and no remote data/schema was changed.
+- Fixed local issues from the project review: safer same-origin auth callback redirects; generic login failures and bounded in-process throttling; size-bounded event multipart parsing, limited accepted form parts, and pitch-deck signature/package checks; accurate clipboard feedback; disabled the score slider during reveal; populated `.env.example`; updated the current-status report and setup/project guides; removed unused birthdate UI/helper remnants.
+- Added dependency-free Node tests for redirect validation and login throttling. `npm.cmd test` passed (5 tests); `npm.cmd run build` passed. No lint script is configured.
+- Remaining account-creation blocker: apply only `20261231100000_separate_course_and_study_year.sql` after confirming it has not already succeeded. The initial and earlier relevant migrations are reflected in the live schema, so do not rerun them. Awaiting explicit confirmation before applying this live database migration. Afterward, retry signup once with a test account and check Auth/Postgres logs if it still fails.
+
+## Continuation entry — 2026-12-31 17:06 local
+
+- User approved applying only `20261231100000_separate_course_and_study_year.sql` to the live VentureX Supabase project. Applied that exact local migration through the Supabase SQL Editor; it reported success. No other migration or Auth setting was changed.
+- A read-only postflight query confirmed `profiles.course` and `profiles.study_year` are now available. No account or participant record was created. The user can retry signup once; if it still fails, inspect Auth/Postgres logs and confirm the Supabase email-confirmation setting.
+
+## Continuation entry — 2026-12-31 17:12 local
+
+- User said attendee signup should not require OTP/email confirmation because no paid SMTP is available. In Supabase Auth → Sign In / Providers, **Confirm email** was checked. Disabled only this setting; Supabase reported success, and after reloading the settings page it remained unchecked. Signup and the Email provider remain enabled; no other Auth settings or SMTP configuration were changed.
+- With email confirmation off, password signup does not require a verification email, but the attendee's email ownership is not verified. SMTP is not needed for attendee signup in this configuration; organizer invitation emails remain email/SMTP-dependent.
+- Signup still needs one retry after this change. This work did not create a test account.

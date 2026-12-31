@@ -1,15 +1,20 @@
 import { useState } from 'react'
-import { Phone, Copy, Check, ArrowUpRight } from 'lucide-react'
+import { Phone, Copy, Check, X, ArrowUpRight } from 'lucide-react'
 import { CONTACT_INFO } from '../data/events'
 import { ECellLogo, KIICLogo } from './BrandLogos'
 
 export default function Footer({ onJumpRegister }) {
-  const [copiedPhone, setCopiedPhone] = useState(false)
+  const [phoneCopyStatus, setPhoneCopyStatus] = useState('idle')
 
-  const copyPhone = () => {
-    navigator.clipboard?.writeText(CONTACT_INFO.phone)
-    setCopiedPhone(true)
-    setTimeout(() => setCopiedPhone(false), 2000)
+  const copyPhone = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable')
+      await navigator.clipboard.writeText(CONTACT_INFO.phone)
+      setPhoneCopyStatus('copied')
+    } catch {
+      setPhoneCopyStatus('failed')
+    }
+    window.setTimeout(() => setPhoneCopyStatus('idle'), 2000)
   }
 
   return (
@@ -42,15 +47,21 @@ export default function Footer({ onJumpRegister }) {
                 <button
                   type="button"
                   onClick={copyPhone}
-                  title="Copy phone number"
+                  title={phoneCopyStatus === 'copied' ? 'Phone number copied' : phoneCopyStatus === 'failed' ? 'Could not copy phone number' : 'Copy phone number'}
+                  aria-label={phoneCopyStatus === 'copied' ? 'Phone number copied' : phoneCopyStatus === 'failed' ? 'Could not copy phone number' : 'Copy phone number'}
                   className="cursor-pointer rounded-sm border border-zinc-800 bg-zinc-900 p-1 text-zinc-400 transition hover:border-[#ff1e2d] hover:text-white"
                 >
-                  {copiedPhone ? (
+                  {phoneCopyStatus === 'copied' ? (
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  ) : phoneCopyStatus === 'failed' ? (
+                    <X className="h-3.5 w-3.5 text-red-400" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
                 </button>
+                <span role="status" className="sr-only">
+                  {phoneCopyStatus === 'copied' ? 'Phone number copied.' : phoneCopyStatus === 'failed' ? 'Could not copy phone number.' : ''}
+                </span>
               </div>
               <div className="font-tech text-sm font-bold tracking-wider text-[#ff4d58]">
                 {CONTACT_INFO.coordinator}

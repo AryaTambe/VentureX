@@ -10,7 +10,7 @@ Venture X is the college event landing page and participant registration fronten
 
 - Next.js 16 App Router, React 19, JavaScript/JSX, Tailwind CSS 4, Framer Motion, Lucide icons.
 - This is an npm-workspaces monorepo: `frontend/` contains the Next.js 16 App Router app, while `backend/` contains Supabase schema migrations and setup documentation.
-- From the repository root, `npm run dev`, `npm run build`, and `npm run start` delegate to the `frontend` workspace. No configured test or lint script.
+- From the repository root, `npm run dev`, `npm run build`, `npm run start`, and `npm test` delegate to the `frontend` workspace. Focused tests use Node's built-in test runner; no lint script is configured.
 - Main route/layout: `frontend/app/page.jsx` and `frontend/app/layout.jsx`. Existing page composition remains in `frontend/src/App.jsx` and its components.
 - Password-based account registration/sign-in UI is `frontend/app/sign-in/`; invite callback is `frontend/app/auth/callback/route.js`; login API is `frontend/app/api/auth/login/route.js`.
 - Attendee passes are served from `frontend/app/my-passes/` and `frontend/app/api/passes/entry-pass/route.js`. `/dashboard` redirects attendees to `/my-passes`; `/admin` is server-gated by the profile role. `frontend/src/lib/server/current-account.js` validates the Supabase user and loads the server-side profile.
@@ -27,12 +27,12 @@ Venture X is the college event landing page and participant registration fronten
 - `frontend/app/layout.jsx`: root document, metadata, viewport, fonts, and global CSS.
 - `frontend/app/sign-in/`: password-based account creation and login; attendee signup uses an email without verification and collects separate course and study-year fields.
 - `frontend/app/auth/callback/route.js`: exchanges Supabase PKCE email-verification codes, clears the temporary verification session, and only redirects to local paths.
-- `frontend/app/api/auth/login/route.js`: same-origin password login; username-to-email resolution stays server-side and errors avoid account enumeration.
+- `frontend/app/api/auth/login/route.js`: same-origin password login; username-to-email resolution stays server-side, failures use a generic message, and a bounded in-process throttle is defense in depth. Configure a distributed/edge limit when choosing a production host.
 - `frontend/app/my-passes/`: authenticated attendee entry-pass page.
 - `frontend/app/dashboard/`: legacy route redirecting attendees to their pass and admins to `/admin`.
 - `frontend/app/admin/page.jsx` and `frontend/app/admin/admin-console.jsx`: server-protected organizer console with attendee/event tables, CSV exports, attendee invitations, and registration cancellation.
 - `frontend/app/api/admin/`: admin-only routes for attendee management, exports, and private pitch-deck downloads. Every route rechecks the server-side role before using the Supabase service key.
-- `frontend/app/api/registrations/events/route.js`: authenticated event enrollment endpoint; validates event IDs/answers and stores each enrollment in Supabase.
+- `frontend/app/api/registrations/events/route.js`: authenticated event enrollment endpoint; bounds multipart body parsing, limits accepted fields, validates deck signatures and event answers, and stores each enrollment in Supabase.
 - `frontend/app/set-password/`: invited attendees set their own password after verifying the Supabase invite link.
 - `frontend/postcss.config.mjs`: Tailwind CSS 4 PostCSS integration.
 - `frontend/src/components/`: page sections and UI: navigation, hero, event browsing, feature spotlights, registration, footer, event/pass modals, branding, and effects.
@@ -41,7 +41,7 @@ Venture X is the college event landing page and participant registration fronten
 - `frontend/src/components/RegistrationSection.jsx`: event selection, team/event-specific fields, authenticated Supabase enrollment submission, and enrollment confirmation. The main attendee pass is separate.
 - `frontend/src/components/Navbar.jsx`: desktop/mobile navigation and registration/pass actions.
 - `backend/README.md`: Supabase setup and backend boundary notes.
-- `backend/supabase/migrations/`: initial schema, profile username/role, optional birthdate, admin/event-registration, and separate course/study-year migrations. Whether these have been applied to Supabase is unknown; confirm before assuming the remote schema is current.
+- `backend/supabase/migrations/`: initial schema, profile username/role, optional birthdate, admin/event-registration, and separate course/study-year migrations. On 2026-12-31 the latest migration was applied through the Supabase SQL Editor and `profiles.course` / `profiles.study_year` were verified; migration history still needs careful checking before any future re-application.
 - `report.md`: assessment and recommendations for making registration operationally reliable.
 
 ## Existing behavior to preserve
@@ -58,8 +58,8 @@ Venture X is the college event landing page and participant registration fronten
 
 ## Registration: current limitations and known defect
 
-- Supabase helpers, password signup/login, profile creation, and a role-gated organizer console exist. New attendee signup requires disabling email confirmation in Supabase Auth; admin invitations still use email.
-- Apply `20261230220000_admin_registration_management.sql` and `20261231100000_separate_course_and_study_year.sql` before relying on attendee pass creation, updated profile queries, event registration, private deck storage, or cancellation.
+- Supabase helpers, password signup/login, profile creation, and a role-gated organizer console exist. The current VentureX Supabase project has **Confirm email** disabled (verified 2026-12-31), so attendee signup does not require a verification email and email ownership is not checked; admin invitations still use email.
+- On a new project, apply `20261230220000_admin_registration_management.sql` and `20261231100000_separate_course_and_study_year.sql` once in timestamp order before relying on their features. The latter was applied to the current project on 2026-12-31 and the separate course/year columns were verified. Inspect the existing schema before applying migrations; do not rerun completed migrations.
 - The admin console reads attendees and their event enrollments, exports separate main/event CSV files, sends account invitations, and cancels attendee registrations without deleting the account or history. Supabase Auth email/SMTP and the documented invitation email template must be configured for invites.
 - Startup Mic pitch decks are stored in a private Supabase Storage bucket; only admins can obtain short-lived download links.
 - Event enrollment emails are not sent automatically. Do not send attendee details to FormSubmit; the Supabase database is the source of truth.
@@ -92,4 +92,4 @@ Venture X is the college event landing page and participant registration fronten
 - Confirm browser-only storage/actions do not throw during server rendering or hydration.
 - Confirm route handling and deployment output work on the chosen host once one is selected.
 - Compare key visual sections against the pre-migration app and report anything that could not be verified.
-- Since no test/lint scripts are currently configured, do not claim they passed. Add focused tests only for behavior changes that need coverage.
+- `npm test` runs focused Node tests for local auth redirects and the login throttle. No lint script is configured; do not claim lint passed.

@@ -1,103 +1,27 @@
-# Venture X Event Registration: Improvement Report
+# Venture X Registration System — Current Status
 
-## Executive summary
+## Summary
 
-The site has a polished event-discovery and registration interface, but it is not yet a dependable system for managing registrations. The current frontend sends submissions to FormSubmit by email and saves “passes” only in the visitor’s browser. Organizers do not have a central, authoritative registration list or an admin interface. Initial Supabase scaffolding has since been added, but no Supabase project is connected and no registration API is implemented.
+Venture X is a Next.js 16 / React 19 application with Supabase Auth, Postgres-backed attendee and event registration, protected organizer routes, and a downloadable entry pass. The earlier description of FormSubmit and browser-only pass storage is no longer the current implementation.
 
-**Recommendation:** Before using this as the official registration channel, connect the form to a server-side backend and central database. Add organizer-only tools to search, export, update, and check in registrants. Until that is in place and tested, treat email delivery as a notification channel—not as the system of record.
+The approved migration `20261231100000_separate_course_and_study_year.sql` was applied in the configured Supabase project on 2026-12-31. A read-only follow-up check confirmed that `profiles.course` and `profiles.study_year` are now available. Supabase Auth **Confirm email** was then disabled and remained off after reloading the settings page. This permits signup without an email verification message, but does not verify email ownership. No test account was created by this work, so signup still needs one retry; if it fails, check Supabase Auth/Postgres logs.
 
-## What the current site does
+## Current functionality
 
-- Displays event information and lets visitors select events.
-- Collects participant details and event-specific answers.
-- Sends form data and an optional deck attachment from the browser to FormSubmit.
-- Creates a pass ID in the browser and stores the pass in that browser’s `localStorage`.
-- Shows a QR-like graphic, but it is generated visually from the pass ID and is not a standards-based, scannable QR code.
-- Runs as a Next.js App Router site. The repository includes an initial Supabase schema and client helpers, but no configured application backend or database.
+The public landing page shows the three-level Venture Tournament and Kirti Got Latent. Attendees can create accounts, sign in with email or username, download their main entry pass, and enroll in events separately. Event registrations and profiles are stored in Supabase. Organizers use a role-protected console to view participant/event data, export CSVs, invite attendees, cancel registrations, and download private pitch decks.
 
-Relevant implementation: `frontend/src/components/RegistrationSection.jsx`, `frontend/src/App.jsx`, `frontend/src/data/events.js`, and `frontend/netlify.toml`. Backend preparation: `backend/README.md` and `backend/supabase/migrations/`.
+## Issues addressed in the current code review
 
-## Gaps and risks to address
+The auth callback now validates the resolved redirect origin, and login returns generic credential failures with a bounded in-process throttle. Event-enrollment multipart bodies are size-bounded before parsing, accepted parts are restricted, and deck uploads are checked against file signatures/package entries. The phone-copy UI now reports success only after the clipboard write succeeds, and the score-preview slider is locked during the reveal. The Supabase environment template is populated, the stale prototype-era report was replaced, and unused birthdate helpers were removed. Focused built-in Node tests cover redirect validation and login throttling.
 
-### Critical before launch
+The login limiter is process-local and is not a substitute for a shared edge/distributed limiter on a serverless or multi-instance production host. Configure one after selecting the production host. No lint script is configured.
 
-1. **A pass can be shown even when email delivery fails.** The submission handler creates and displays the pass in its `finally` block, regardless of whether FormSubmit accepted the registration. A visitor could therefore see a registration-like confirmation without a successful delivery. Only confirm registration after the backend has durably saved it; distinguish “saved” from “confirmation email sent.”
-2. **No central registration record.** Browser storage is local to one device/browser and can be cleared or edited. It cannot serve as the organizer’s attendance list, and visitors cannot reliably retrieve passes on another device.
-3. **No duplicate prevention or authoritative pass IDs.** The pass ID is generated client-side using a short random value. Generate unique IDs on the server and enforce uniqueness in the database. Decide whether repeat submissions should be blocked, updated, or allowed.
-4. **No organizer controls.** There is no authenticated admin view for reviewing registrations, correcting records, managing event capacity, or checking attendees in.
-5. **Personal data is sent directly to a third-party email service.** Review institutional approval, data retention, access to the organizer mailbox, attachment handling, and the privacy notice/consent before collecting participant data this way. Avoid putting private credentials in frontend code.
+## Remaining launch checks
 
-### Important improvements
-
-- **Registration constraints:** Validate formats and event-specific rules on the server, not only in the browser. Match participation options and team-size rules to each event; the current form has a general Solo/Team choice while event formats vary.
-- **Reliable email:** Save the registration first, then send confirmation/organizer notifications. Record notification status and provide a retry path so email outages do not lose registrations.
-- **Real QR check-in:** Generate a genuine QR code containing an opaque registration token, then validate it through an organizer check-in screen. Do not encode personal details in the QR code.
-- **Capacity and deadlines:** Add configurable opening/closing times, per-event capacity and waitlists if needed. Enforce these atomically on the server to avoid overbooking.
-- **Operational access:** Provide CSV export, filters by event/status, registration timestamps, and a clear correction/cancellation process. Protect exports and admin access.
-- **Accessibility and clarity:** Explain what happens after submission, show field-level validation, make errors and success states accessible, and state how participant data will be used and retained.
-
-## Recommended target
-
-### Participant flow
-
-1. Select one or more events and enter participant/team details.
-2. Submit over HTTPS to a server-side endpoint.
-3. The server validates the submission, checks event availability and duplicates, and creates the registration and event entries in one database transaction.
-4. The site shows confirmation only after the database save succeeds, with a server-issued registration ID.
-5. Send confirmation and organizer notifications asynchronously or through a retryable job. Show notification status separately from registration status.
-6. Let a participant retrieve or update a registration only through a verified process, such as a one-time email link.
-
-### Organizer flow
-
-- Sign in with institution-approved accounts and role-based permissions.
-- Search and filter registrations; view event/team details; update status with an audit trail.
-- Export only the fields needed for event operations.
-- Scan genuine QR codes at check-in; prevent duplicate check-ins and show a clear attendee result.
-- Configure event capacity, registration dates, and cancellation/waitlist policy.
-
-### Data model to start with
-
-- **Registration:** server-generated ID, created/updated timestamps, participant contact details, status, consent/privacy-notice version.
-- **RegistrationEvent:** registration ID, event ID, event-specific answers, team details where applicable.
-- **CheckIn:** registration-event ID, check-in timestamp, staff account.
-- **AdminAuditLog:** staff account, action, record ID, timestamp, and changed fields.
-
-Keep event-specific answers structured and associated with the relevant event. Restrict database access with server-side authorization and least privilege; never expose admin credentials or unrestricted database keys in the browser.
-
-## Practical implementation roadmap
-
-### Phase 1 — Make the current flow honest and safe
-
-- Fix the confirmation behavior so failed delivery cannot produce a successful-looking pass.
-- Add a clear privacy notice and consent appropriate to the college’s approved process.
-- Verify FormSubmit activation, attachment handling, mobile behavior, and delivery failures end to end.
-- Make a manual backup/export and attendee-list process explicit. This is a temporary fallback, not a durable system.
-
-### Phase 2 — Establish the source of truth
-
-- Connect the prepared Supabase Auth/Postgres schema and implement authenticated Next.js Route Handlers with server-side validation and authorization.
-- Add server-side validation, unique IDs, duplicate policy, database persistence, and protected admin authentication.
-- Migrate the form submission to the backend. Keep email as a notification, not the only record.
-- Add admin search/filter and CSV export; test backups and restoration.
-
-### Phase 3 — Run event operations
-
-- Add capacity/deadline controls and a waitlist if required.
-- Add real QR generation and a staff-only check-in view.
-- Test permission boundaries, duplicate submissions, concurrent final-slot registrations, email failures, and recovery from backups.
-- Train organizers and document who can access participant information and how long it is retained.
-
-## Launch checklist
-
-- [ ] A test registration appears in the central organizer view, not only in email or browser storage.
-- [ ] A failed network/database request never displays a successful registration confirmation.
-- [ ] Duplicate submissions and server-issued IDs follow the agreed policy.
-- [ ] Event capacity and registration deadlines are enforced server-side if applicable.
-- [ ] Admin access is restricted to approved staff; participant data is not publicly queryable.
-- [ ] Confirmation and organizer emails can fail/retry without losing the saved registration.
-- [ ] QR codes scan and check-in status is validated server-side.
-- [ ] CSV export, backup, restore, privacy notice, retention, and support contact have been tested.
-
-## Bottom line
-
-The site is a strong event landing page and registration-form prototype. For the college to manage registrations reliably, it needs a server-side source of truth, protected organizer tools, and a corrected confirmation flow. Prioritize saving and managing registrations first; add QR check-in and capacity controls after that foundation is working.
+1. Retry signup once. Do not repeatedly submit signup; if the database error remains, check the Supabase Auth and Postgres logs for the profile-trigger error.
+2. The current project has **Confirm email** disabled (verified after reload). This no-OTP flow does not verify that an attendee owns the submitted email address; keep that tradeoff in mind before launch.
+3. Configure and test SMTP/invite email settings if organizers will invite attendees. Confirm the invite template uses the documented `token_hash` callback and allowlist the production redirect URL.
+4. Choose and verify a production host, including trusted client-IP headers, distributed login throttling, request-size limits, and callback allowlists.
+5. Event-registration confirmation emails, QR check-in validation, and event capacity/deadline enforcement are not implemented/configured.
+6. Use fabricated test records to exercise signup, pass download, both event forms, duplicate handling, uploads, admin views/exports, invitations, cancellation, and private deck downloads. Do not use real participant data for tests.
+7. Confirm the college/event organizers' privacy notice, access controls, retention, backups, and support ownership before launch.
