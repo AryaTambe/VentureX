@@ -71,13 +71,12 @@ export default function SpotlightFeatures({ onQuickSelectEvent }) {
                     min={1}
                     max={10}
                     value={selfScore}
-                    disabled={isSpinning}
                     onChange={(e) => {
                       setSelfScore(Number(e.target.value))
                       setJudgeScore(null)
                     }}
                     aria-label="Simulate your self rating from 1 to 10"
-                    className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-zinc-800 accent-[#ff1e2d] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full bg-zinc-800 accent-[#ff1e2d]"
                   />
 
                   <div className="mt-2 flex justify-between font-tech text-[11px] text-zinc-500">

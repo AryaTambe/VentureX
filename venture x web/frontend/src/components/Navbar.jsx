@@ -11,7 +11,9 @@ export default function Navbar({ authUser, authLoaded }) {
   const router = useRouter()
 
   const links = [
+    { label: 'About', href: '#about' },
     { label: 'Arenas', href: '#events' },
+    { label: 'Rules', href: '#rules' },
     { label: 'Special Mechanics', href: '#spotlights' },
     { label: 'Partners', href: '#partners' },
   ]

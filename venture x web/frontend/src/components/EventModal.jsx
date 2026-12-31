@@ -99,16 +99,34 @@ export function EventDetailModal({ event, onClose, onRegister }) {
 
               <div className="mt-6">
                 <h4 className="font-tech text-xs font-bold tracking-[0.22em] text-[#ff4d58] uppercase">
-                  Official Rules &amp; Format
+                  Rules &amp; Regulations
                 </h4>
-                <ul className="mt-3 space-y-2.5">
-                  {event.rules.map((rule, idx) => (
-                    <li key={idx} className="flex items-start gap-2.5 text-sm text-zinc-300">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#ff1e2d]" />
-                      <span>{rule}</span>
-                    </li>
-                  ))}
-                </ul>
+                {event.ruleGroups ? (
+                  <div className="mt-4 space-y-5">
+                    {event.ruleGroups.map((group) => (
+                      <section key={group.title}>
+                        <h5 className="mb-2 font-display text-sm font-bold tracking-wide text-white uppercase">{group.title}</h5>
+                        <ol className="space-y-2.5">
+                          {group.rules.map((rule, idx) => (
+                            <li key={idx} className="flex items-start gap-2.5 text-sm text-zinc-300">
+                              <span className="font-tech text-xs font-bold text-[#ff5360]">{String(idx + 1).padStart(2, '0')}</span>
+                              <span>{rule}</span>
+                            </li>
+                          ))}
+                        </ol>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <ol className="mt-3 space-y-2.5">
+                    {(event.rules || []).map((rule, idx) => (
+                      <li key={idx} className="flex items-start gap-2.5 text-sm text-zinc-300">
+                        <span className="font-tech text-xs font-bold text-[#ff5360]">{String(idx + 1).padStart(2, '0')}</span>
+                        <span>{rule}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
               </div>
 
               <div className="mt-8 flex flex-wrap items-center justify-end gap-3 border-t border-white/10 pt-5">

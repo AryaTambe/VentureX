@@ -17,7 +17,7 @@ function getSignUpErrorMessage(message) {
   const normalizedMessage = message.toLowerCase()
 
   if (normalizedMessage.includes('database error saving new user')) {
-    return 'Supabase could not save your attendee profile. Check the migration history and apply only migrations that are missing, in timestamp order. The current signup needs 20261231100000_separate_course_and_study_year.sql; do not rerun migrations that already succeeded. If it is already applied, check the Supabase Auth and Postgres logs for the profile-trigger error.'
+    return 'Supabase could not save your attendee profile. Confirm all five migrations in backend/supabase/migrations were applied in timestamp order, especially 20261230220000_admin_registration_management.sql and 20261231100000_separate_course_and_study_year.sql. If they are already applied, check the Supabase Auth and Postgres logs for the profile-trigger error.'
   }
 
   if (normalizedMessage.includes('rate limit')) {
