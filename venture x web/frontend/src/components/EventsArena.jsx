@@ -5,13 +5,13 @@ import { EVENTS } from '../data/events'
 import { EventArtwork } from './BrandLogos'
 import CyberButton from './CyberButton'
 
-const CATEGORIES = ['All Arenas', 'Tech & AI', 'Mystery & Mind', 'Stage & Pitch']
+const CATEGORIES = ['All Events', 'Tournament', 'Special Event']
 
 export default function EventsArena({ selectedIds, onSelectForRegister, onInspectEvent }) {
-  const [activeCategory, setActiveCategory] = useState('All Arenas')
+  const [activeCategory, setActiveCategory] = useState('All Events')
 
   const filteredEvents =
-    activeCategory === 'All Arenas'
+    activeCategory === 'All Events'
       ? EVENTS
       : EVENTS.filter((ev) => ev.category === activeCategory)
 
@@ -21,14 +21,14 @@ export default function EventsArena({ selectedIds, onSelectForRegister, onInspec
         {/* Section Heading */}
         <div className="mx-auto max-w-3xl text-center">
           <div className="inline-flex items-center gap-2 rounded-sm border border-[#ff1e2d]/40 bg-[#ff1e2d]/10 px-3.5 py-1 font-tech text-xs font-bold tracking-[0.26em] text-[#ff4d58] uppercase">
-            <span>The 6 Battlegrounds</span>
+            <span>2 Ways to Compete</span>
           </div>
           <h2 className="mt-4 font-display text-3xl font-black tracking-wide text-white uppercase sm:text-5xl">
             GAMES &amp; <span className="text-[#ff1e2d]">COMPETITIONS</span>
           </h2>
           <p className="mt-3 text-sm text-zinc-400 sm:text-base">
-            Pick your arena—or conquer all six. Inspect the rules or lock in your registration slot
-            with one click.
+            Take on the three-level Venture Tournament or step onto the stage for Kirti Got Latent.
+            Inspect the rules and register for either event.
           </p>
         </div>
 
@@ -55,8 +55,8 @@ export default function EventsArena({ selectedIds, onSelectForRegister, onInspec
           })}
         </div>
 
-        {/* 6-Event Cyber Grid */}
-        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Event cards */}
+        <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
           {filteredEvents.map((event, idx) => {
             const isAlreadyPicked = selectedIds.includes(event.id)
             const isFeatured = Boolean(event.featured)
@@ -118,6 +118,24 @@ export default function EventsArena({ selectedIds, onSelectForRegister, onInspec
                     <p className="mt-4 text-sm leading-relaxed text-zinc-300">
                       {event.description}
                     </p>
+
+                    {event.levels && (
+                      <div className="mt-4 space-y-2">
+                        {event.levels.map((level) => (
+                          <div
+                            key={level.number}
+                            className="rounded-sm border border-white/10 bg-black/40 px-3 py-2"
+                          >
+                            <span className="font-tech text-[10px] font-bold tracking-wider text-[#ff4d58] uppercase">
+                              {level.number}
+                            </span>
+                            <span className="ml-2 font-display text-xs font-bold text-white">
+                              {level.title}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                     {/* Meta Pills */}
                     <div className="mt-5 space-y-2 border-t border-white/10 pt-4 text-xs text-zinc-400">

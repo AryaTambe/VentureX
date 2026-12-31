@@ -5,7 +5,7 @@ import CyberButton from './CyberButton'
 
 export default function Hero({ onExploreEvents, onJumpRegister }) {
   const stats = [
-    { icon: Zap, label: '6 High-Stakes Arenas', sub: 'Games & Competitions' },
+    { icon: Zap, label: '2 Event Experiences', sub: 'Tournament + Special Event' },
     { icon: Trophy, label: '1–10 Exact Match', sub: 'Kirti Got Latent Jackpot' },
     { icon: Rocket, label: 'Up to ₹10 Lakhs', sub: 'Startup Mic Angel Funding' },
   ]
@@ -65,8 +65,8 @@ export default function Hero({ onExploreEvents, onJumpRegister }) {
           </p>
 
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-zinc-400 sm:text-base">
-            Six electrifying arenas uniting AI builders, mystery decoders, tech prodigies, fearless
-            entertainers, and startup founders under one roof.
+            Take on a three-level tournament—from Brain Battle to the Startup Mic—or bring your
+            talent to the Kirti Got Latent stage.
           </p>
 
           {/* Animated CTA Buttons */}
@@ -76,7 +76,7 @@ export default function Hero({ onExploreEvents, onJumpRegister }) {
             </CyberButton>
 
             <CyberButton size="lg" variant="ghost" icon={Sparkles} onClick={onExploreEvents}>
-              Explore All 6 Arenas
+              Explore Events
             </CyberButton>
           </div>
         </motion.div>

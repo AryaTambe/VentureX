@@ -218,7 +218,7 @@ export default function SpotlightFeatures({ onQuickSelectEvent }) {
                   size="md"
                   variant="chrome"
                   icon={Rocket}
-                  onClick={() => onQuickSelectEvent('the-startup-mic')}
+                  onClick={() => onQuickSelectEvent('venture-tournament')}
                   className="w-full sm:w-auto"
                 >
                   Submit Startup &amp; Pitch

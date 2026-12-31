@@ -9,39 +9,61 @@ import EventsArena from './components/EventsArena'
 import SpotlightFeatures from './components/SpotlightFeatures'
 import RegistrationSection from './components/RegistrationSection'
 import Footer from './components/Footer'
-import { EventDetailModal, PassesModal } from './components/EventModal'
+import { EventDetailModal } from './components/EventModal'
 import { EVENTS } from './data/events'
-
-const PASSES_STORAGE_KEY = 'venturex_passes_v1'
+import { createSupabaseBrowserClient } from './lib/supabase/client'
 
 export default function App() {
-  const [selectedEventIds, setSelectedEventIds] = useState(['the-startup-mic'])
+  const [selectedEventIds, setSelectedEventIds] = useState(['venture-tournament'])
   const [inspectedEvent, setInspectedEvent] = useState(null)
-  const [passesModalOpen, setPassesModalOpen] = useState(false)
-  const [savedPasses, setSavedPasses] = useState([])
-  const [passesLoaded, setPassesLoaded] = useState(false)
+  const [authUser, setAuthUser] = useState(null)
+  const [authLoaded, setAuthLoaded] = useState(false)
 
   useEffect(() => {
+    let isMounted = true
+    let supabase
+
     try {
-      const raw = localStorage.getItem(PASSES_STORAGE_KEY)
-      const storedPasses = raw ? JSON.parse(raw) : []
-      setSavedPasses(Array.isArray(storedPasses) ? storedPasses : [])
-    } catch {
-      setSavedPasses([])
-    } finally {
-      setPassesLoaded(true)
+      supabase = createSupabaseBrowserClient()
+    } catch (error) {
+      console.error('Could not initialize account access:', error)
+      setAuthLoaded(true)
+      return undefined
+    }
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (isMounted) {
+        setAuthUser(session?.user ?? null)
+        setAuthLoaded(true)
+      }
+    })
+
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (error) {
+          throw error
+        }
+        if (isMounted) {
+          setAuthUser(data.session?.user ?? null)
+          setAuthLoaded(true)
+        }
+      })
+      .catch((error) => {
+        console.error('Could not load account access:', error)
+        if (isMounted) {
+          setAuthUser(null)
+          setAuthLoaded(true)
+        }
+      })
+
+    return () => {
+      isMounted = false
+      subscription.unsubscribe()
     }
   }, [])
-
-  useEffect(() => {
-    if (!passesLoaded) return
-
-    try {
-      localStorage.setItem(PASSES_STORAGE_KEY, JSON.stringify(savedPasses))
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [savedPasses, passesLoaded])
 
   const scrollToSection = (id) => {
     const el = document.getElementById(id)
@@ -71,23 +93,13 @@ export default function App() {
     setSelectedEventIds([])
   }
 
-  const handleRegistrationComplete = (passRecord) => {
-    setSavedPasses((prev) => [passRecord, ...prev])
-  }
-
-  const handleClearPasses = () => {
-    setSavedPasses([])
-    setPassesModalOpen(false)
-  }
-
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-[#050507] text-zinc-100">
       <EmberBackground />
 
       <Navbar
-        passCount={savedPasses.length}
-        onOpenPasses={() => setPassesModalOpen(true)}
-        onJumpRegister={() => handleSelectAndJumpRegister()}
+        authUser={authUser}
+        authLoaded={authLoaded}
       />
 
       <main>
@@ -107,11 +119,12 @@ export default function App() {
         <SpotlightFeatures onQuickSelectEvent={handleSelectAndJumpRegister} />
 
         <RegistrationSection
+          authUser={authUser}
+          authLoaded={authLoaded}
           selectedIds={selectedEventIds}
           onToggleEvent={handleToggleEvent}
           onSelectAllEvents={handleSelectAllEvents}
           onClearEvents={handleClearEvents}
-          onRegistrationComplete={handleRegistrationComplete}
         />
       </main>
 
@@ -121,13 +134,6 @@ export default function App() {
         event={inspectedEvent}
         onClose={() => setInspectedEvent(null)}
         onRegister={handleSelectAndJumpRegister}
-      />
-
-      <PassesModal
-        open={passesModalOpen}
-        passes={savedPasses}
-        onClose={() => setPassesModalOpen(false)}
-        onClearPasses={handleClearPasses}
       />
     </div>
   )
