@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { getCurrentAccount } from '../../src/lib/server/current-account'
+import { getCurrentAccount } from '@/lib/server/current-account'
 
 export default async function DashboardPage() {
   const account = await getCurrentAccount()

@@ -1,24 +1,43 @@
 @import "tailwindcss";
 
-@theme {
-  --font-display: "Orbitron", sans-serif;
-  --font-tech: "Chakra Petch", sans-serif;
-  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+@theme inline {
+  --font-display: var(--font-orbitron), sans-serif;
+  --font-tech: var(--font-chakra-petch), sans-serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
 
-  --color-crimson-glow: #ff1e2d;
-  --color-crimson-deep: #8d0801;
-  --color-obsidian: #050507;
+/* VentureX palette: the only place colour values are defined. `static` keeps every
+ * token available as a CSS variable even when no utility uses it. */
+@theme static {
+  --color-bg-primary: #050506;
+  --color-bg-secondary: #0d0d10;
+  --color-bg-elevated: #141418;
+  --color-bg-oxblood: #1a0609;
+  --color-accent-primary: #a3ff12;
+  --color-text-primary: #f4f4f4;
+  --color-text-secondary: #b4b4bc;
+  --color-text-muted: #8e8e98;
+  --color-border-subtle: rgba(244, 244, 244, 0.1);
+  --color-border-strong: rgba(244, 244, 244, 0.24);
+  --color-brand-crimson: #e01a28;
+  --color-brand-signal: #ff3b47;
+  --color-brand-soft: #ff8f96;
+  --color-brand-magenta: #ff2e93;
+  --color-brand-purple: #b535f6;
+  --color-brand-blue: #2563ff;
+  --color-brand-cyan: #00e5ff;
+  --color-status-ok: #34d399;
+  --color-status-warn: #fbbf24;
 }
 
 @layer base {
   html,
   body {
-    background-color: #050507;
-    color: #f4f4f5;
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
     font-family: var(--font-sans);
     overflow-x: clip;
     -webkit-text-size-adjust: 100%;
-    overscroll-behavior-y: none;
   }
 
   button,
@@ -28,6 +47,11 @@
   textarea {
     -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-signal);
+    outline-offset: 2px;
   }
 
   /* Prevent iOS Safari auto-zoom when focusing form inputs */
@@ -46,9 +70,9 @@
     height: 22px;
     width: 22px;
     border-radius: 9999px;
-    background: #ff1e2d;
-    border: 2px solid #ffffff;
-    box-shadow: 0 0 12px rgba(255, 30, 45, 0.8);
+    background: var(--color-accent-primary);
+    border: 2px solid var(--color-bg-primary);
+    box-shadow: 0 0 0 4px rgba(163, 255, 18, 0.2);
     cursor: pointer;
   }
 
@@ -56,142 +80,375 @@
     height: 22px;
     width: 22px;
     border-radius: 9999px;
-    background: #ff1e2d;
-    border: 2px solid #ffffff;
-    box-shadow: 0 0 12px rgba(255, 30, 45, 0.8);
+    background: var(--color-accent-primary);
+    border: 2px solid var(--color-bg-primary);
+    box-shadow: 0 0 0 4px rgba(163, 255, 18, 0.2);
     cursor: pointer;
   }
 
   ::-webkit-scrollbar {
     width: 8px;
+    height: 8px;
   }
   ::-webkit-scrollbar-track {
-    background: #07070a;
+    background: #070709;
   }
   ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, #ff1e2d, #6b050b);
+    background: #3d1218;
     border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-brand-crimson);
   }
 }
 
-/* Brushed chrome typography matching VentureX poster */
+/* ---------------------------------------------------------------------------
+ * Editorial layout & typography system (Phase A foundation)
+ * --------------------------------------------------------------------------- */
+.editorial-container {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .editorial-container {
+    padding-inline: 2rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .editorial-container {
+    padding-inline: 3rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .editorial-container {
+    padding-inline: 4rem;
+  }
+}
+
+.type-monument {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 10.8vw, 10.5rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+}
+
+.type-chapter {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+.type-statement {
+  font-family: var(--font-tech);
+  font-size: clamp(1.3rem, 2.7vw, 2.3rem);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+}
+
+.type-index {
+  font-family: var(--font-tech);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.type-body {
+  font-family: var(--font-sans);
+  font-size: clamp(0.9375rem, 1.05vw, 1.0625rem);
+  line-height: 1.68;
+  max-width: 62ch;
+}
+
+.editorial-rule {
+  height: 1px;
+  width: 100%;
+  background-color: var(--color-border-subtle);
+}
+
+/* Slanted letters lean past their own box and background-clip cuts them off there,
+ * so widen the painted area without moving the layout. */
+.text-chrome,
+.text-venture-x {
+  padding-inline: 0.14em;
+  margin-inline: -0.14em;
+}
+
+/* Brushed chrome typography (reserved for hero & closing wordmarks) */
 .text-chrome {
   background: linear-gradient(
     180deg,
     #ffffff 0%,
-    #e4e4e7 28%,
-    #9ca3af 52%,
-    #f4f4f5 76%,
-    #71717a 100%
+    #e2e2e7 36%,
+    #a8a8b2 68%,
+    #d4d4dc 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 4px 18px rgba(255, 255, 255, 0.14));
 }
 
-/* Glowing crimson X gradient */
+/* Official VentureX X banner gradient: magenta/pink -> purple -> electric blue -> cyan */
+.text-venture-x {
+  background: linear-gradient(
+    145deg,
+    var(--color-brand-magenta) 0%,
+    var(--color-brand-purple) 34%,
+    var(--color-brand-blue) 68%,
+    var(--color-brand-cyan) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 var(--mark-glow, 18px) rgba(181, 53, 246, 0.32));
+}
+
+/* Focal crimson gradient (retained for existing non-wordmark accents until Phases C-E) */
 .text-crimson-x {
   background: linear-gradient(
-    155deg,
-    #ff7a85 0%,
-    #ff1e2d 35%,
-    #b80415 72%,
-    #ff3b48 100%
+    158deg,
+    #ff7a84 0%,
+    #e01a28 42%,
+    #9f0915 80%,
+    #ff3b47 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  filter: drop-shadow(0 0 22px rgba(255, 30, 45, 0.85))
-    drop-shadow(0 0 48px rgba(255, 30, 45, 0.45));
+  filter: drop-shadow(0 0 22px rgba(224, 26, 40, 0.42));
 }
 
-/* Cybernetic chamfered card silhouette (matches poster's hex/beveled boxes) */
+/* ---------------------------------------------------------------------------
+ * One continuous background. Each section starts on the colour the previous one
+ * ended on, and the glow at each join is drawn by both neighbours from the same
+ * variables, so the joins are invisible. Glow order follows the X gradient:
+ * crimson -> purple -> blue -> back to crimson.
+ * --------------------------------------------------------------------------- */
+:root {
+  --join-about-events: color-mix(in srgb, var(--color-brand-crimson) 13%, transparent);
+  --join-events-spotlights: color-mix(in srgb, var(--color-brand-crimson) 24%, transparent);
+  --join-spotlights-rules: color-mix(in srgb, var(--color-brand-purple) 17%, transparent);
+  --join-rules-partners: color-mix(in srgb, var(--color-brand-blue) 17%, transparent);
+  --join-partners-register: color-mix(in srgb, var(--color-brand-purple) 13%, transparent);
+  --join-register-footer: color-mix(in srgb, var(--color-brand-crimson) 16%, transparent);
+}
+
+.flow {
+  --top: transparent;
+  --bottom: transparent;
+  --top-x: 50%;
+  --bottom-x: 50%;
+  --spread: 130%;
+  background-color: var(--from);
+  background-image:
+    radial-gradient(
+      ellipse var(--spread) 34rem at var(--top-x) 0,
+      var(--top),
+      color-mix(in srgb, var(--top) 42%, transparent) 42%,
+      transparent
+    ),
+    radial-gradient(
+      ellipse var(--spread) 34rem at var(--bottom-x) 100%,
+      var(--bottom),
+      color-mix(in srgb, var(--bottom) 42%, transparent) 42%,
+      transparent
+    ),
+    linear-gradient(var(--from), var(--to));
+}
+
+@media (min-width: 768px) {
+  .flow {
+    --spread: 70%;
+  }
+}
+
+.flow-about {
+  --from: var(--color-bg-primary);
+  --to: var(--color-bg-secondary);
+  --bottom: var(--join-about-events);
+  --bottom-x: 15%;
+}
+
+.flow-events {
+  --from: var(--color-bg-secondary);
+  --to: var(--color-bg-oxblood);
+  --top: var(--join-about-events);
+  --top-x: 15%;
+  --bottom: var(--join-events-spotlights);
+  --bottom-x: 82%;
+}
+
+.flow-spotlights {
+  --from: var(--color-bg-oxblood);
+  --to: var(--color-bg-secondary);
+  --top: var(--join-events-spotlights);
+  --top-x: 82%;
+  --bottom: var(--join-spotlights-rules);
+  --bottom-x: 18%;
+}
+
+.flow-rules {
+  --from: var(--color-bg-secondary);
+  --to: var(--color-bg-primary);
+  --top: var(--join-spotlights-rules);
+  --top-x: 18%;
+  --bottom: var(--join-rules-partners);
+  --bottom-x: 80%;
+}
+
+.flow-partners {
+  --from: var(--color-bg-primary);
+  --to: var(--color-bg-secondary);
+  --top: var(--join-rules-partners);
+  --top-x: 80%;
+  --bottom: var(--join-partners-register);
+  --bottom-x: 22%;
+}
+
+.flow-register {
+  --from: var(--color-bg-secondary);
+  --to: var(--color-bg-primary);
+  --top: var(--join-partners-register);
+  --top-x: 22%;
+  --bottom: var(--join-register-footer);
+  --bottom-x: 75%;
+}
+
+.flow-footer {
+  --from: var(--color-bg-primary);
+  --to: var(--color-bg-oxblood);
+  --top: var(--join-register-footer);
+  --top-x: 75%;
+}
+
+/* Architectural subtle grid backdrop */
+.cyber-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(244, 244, 244, 0.026) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(244, 244, 244, 0.026) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Skip link for keyboard navigation */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 2px;
+  border: 1px solid var(--color-brand-crimson);
+  background: var(--color-bg-secondary);
+  padding: 0.625rem 1rem;
+  font-family: var(--font-tech);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  transition: transform 0.2s ease;
+}
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+/* ---------------------------------------------------------------------------
+ * Ambient motion (restrained, GPU-only) + legacy classes for Phases B-E
+ * --------------------------------------------------------------------------- */
+/* Legacy chamfer & animation helpers retained until sections migrate in Phases B-E */
 .cyber-chamfer {
   clip-path: polygon(
-    18px 0%,
-    calc(100% - 18px) 0%,
-    100% 18px,
-    100% calc(100% - 18px),
-    calc(100% - 18px) 100%,
-    18px 100%,
-    0% calc(100% - 18px),
-    0% 18px
+    14px 0%,
+    calc(100% - 14px) 0%,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0% calc(100% - 14px),
+    0% 14px
   );
 }
 
 .cyber-chamfer-sm {
   clip-path: polygon(
-    10px 0%,
-    calc(100% - 10px) 0%,
-    100% 10px,
-    100% calc(100% - 10px),
-    calc(100% - 10px) 100%,
-    10px 100%,
-    0% calc(100% - 10px),
-    0% 10px
+    8px 0%,
+    calc(100% - 8px) 0%,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0% calc(100% - 8px),
+    0% 8px
   );
-}
-
-/* Animated specular sweep for buttons */
-@keyframes sweep-shine {
-  0% {
-    transform: translateX(-140%) skewX(-24deg);
-  }
-  100% {
-    transform: translateX(240%) skewX(-24deg);
-  }
-}
-
-.btn-shine-sweep {
-  position: relative;
-  overflow: hidden;
-}
-
-.btn-shine-sweep::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.35),
-    transparent
-  );
-  transform: translateX(-140%) skewX(-24deg);
-  transition: none;
-  pointer-events: none;
-}
-
-.btn-shine-sweep:hover::after {
-  animation: sweep-shine 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-/* Subtle cyber grid backdrop */
-.cyber-grid-bg {
-  background-image:
-    linear-gradient(to right, rgba(255, 30, 45, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 30, 45, 0.055) 1px, transparent 1px);
-  background-size: 46px 46px;
-}
-
-@keyframes pulse-red-aura {
-  0%, 100% {
-    box-shadow: 0 0 18px rgba(255, 30, 45, 0.25), inset 0 0 14px rgba(255, 30, 45, 0.12);
-  }
-  50% {
-    box-shadow: 0 0 32px rgba(255, 30, 45, 0.5), inset 0 0 22px rgba(255, 30, 45, 0.22);
-  }
-}
-
-.animate-red-aura {
-  animation: pulse-red-aura 3.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-red-aura,
-  .btn-shine-sweep:hover::after {
-    animation: none !important;
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Pinned Hero and tournament sequences. Keep the Hero media query and runway
+ * heights in sync with HERO_PIN in src/lib/motion.js. Short windows and reduced
+ * motion keep everything in normal document flow.
+ * --------------------------------------------------------------------------- */
+.hero-runway,
+.tournament-story,
+.tournament-stack {
+  display: none;
+}
+
+@media (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  /* The next section overlaps the last viewport of the track and covers the Hero. */
+  .hero-track {
+    margin-bottom: -100vh;
+  }
+
+  /* --hero-pin-top is measured so a Hero taller than the screen pins at its bottom edge. */
+  .hero-stage {
+    position: sticky;
+    top: var(--hero-pin-top, 4rem);
+  }
+
+  /* (compact.scrubVh + 1) * 100vh */
+  .hero-runway {
+    display: block;
+    height: 190vh;
+  }
+
+  .tournament-stack {
+    display: flex;
+  }
+
+  .tournament-ladder {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  /* (wide.scrubVh + 1) * 100vh */
+  .hero-runway {
+    height: 220vh;
+  }
+
+  /* 100vh stage + 200vh of scroll for the three levels */
+  .tournament-story {
+    display: block;
+    height: 300vh;
+  }
+
+  .tournament-stack {
+    display: none;
   }
 }

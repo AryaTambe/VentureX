@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { ChevronDown, Download, Search, UserPlus } from 'lucide-react'
 
 const initialAttendee = {
   fullName: '',
@@ -36,10 +37,10 @@ function StatusBadge({ status }) {
   const isConfirmed = status === 'confirmed'
   return (
     <span
-      className={`inline-flex rounded-sm border px-2 py-1 font-tech text-[10px] font-bold tracking-wider uppercase ${
+      className={`inline-flex rounded-sm border px-2 py-1 font-tech text-[10px] font-bold tracking-[0.14em] uppercase ${
         isConfirmed
-          ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-200'
-          : 'border-zinc-500/35 bg-zinc-500/10 text-zinc-300'
+          ? 'border-status-ok/35 bg-status-ok/10 text-status-ok'
+          : 'border-white/20 bg-white/5 text-text-secondary'
       }`}
     >
       {status}
@@ -51,8 +52,9 @@ function DownloadLink({ href, children }) {
   return (
     <a
       href={href}
-      className="inline-flex items-center justify-center rounded-sm border border-[#ff1e2d]/50 px-3 py-2 font-tech text-[11px] font-bold tracking-wider text-white uppercase transition hover:bg-[#ff1e2d]/15"
+      className="inline-flex min-h-[38px] items-center justify-center gap-2 rounded-sm border border-brand-crimson/45 bg-bg-oxblood px-3.5 py-2 font-tech text-[11px] font-bold tracking-[0.14em] text-white uppercase transition hover:border-brand-crimson hover:bg-bg-oxblood"
     >
+      <Download className="h-3.5 w-3.5 text-brand-soft" />
       {children}
     </a>
   )
@@ -65,6 +67,35 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
   const [pendingRegistration, setPendingRegistration] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [attendeeQuery, setAttendeeQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
+
+  const confirmedCount = useMemo(
+    () => attendees.filter((item) => item.status === 'confirmed').length,
+    [attendees],
+  )
+  const totalEventRegistrations = useMemo(
+    () => events.reduce((count, event) => count + event.registrations.length, 0),
+    [events],
+  )
+  const filteredAttendees = useMemo(() => {
+    const query = attendeeQuery.trim().toLowerCase()
+    return attendees.filter((item) => {
+      if (statusFilter !== 'all' && item.status !== statusFilter) return false
+      if (!query) return true
+      return [
+        item.full_name,
+        item.email,
+        item.username,
+        item.phone,
+        item.college,
+        item.course,
+        item.study_year,
+      ]
+        .filter(Boolean)
+        .some((value) => String(value).toLowerCase().includes(query))
+    })
+  }, [attendees, attendeeQuery, statusFilter])
 
   const addAttendee = async (event) => {
     event.preventDefault()
@@ -124,30 +155,51 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
     }
   }
 
+  const inputClasses =
+    'mt-1.5 w-full rounded-sm border border-white/15 bg-black/60 px-3 py-2.5 text-sm text-white outline-none transition focus:border-brand-crimson focus:ring-1 focus:ring-brand-crimson/50'
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 text-zinc-100 sm:px-6 lg:px-8">
-      <section className="rounded-sm border border-[#ff1e2d]/30 bg-[#09090e] p-6 sm:p-8">
-        <p className="font-tech text-xs font-bold tracking-[0.2em] text-[#ff4d58] uppercase">
-          Organizer access
-        </p>
-        <h1 className="mt-2 font-display text-2xl font-black text-white">Admin console</h1>
-        <p className="mt-3 text-sm text-zinc-300">
-          Signed in as <span className="font-semibold text-white">{adminEmail}</span>
-        </p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-sm border border-white/10 bg-black/30 p-4">
-            <p className="font-tech text-xs font-bold tracking-wider text-zinc-400 uppercase">
-              Main registrations
-            </p>
-            <p className="mt-1 font-display text-2xl font-black text-white">{attendees.length}</p>
+    <div id="main-content" className="mx-auto max-w-7xl px-4 py-8 text-text-primary sm:px-6 sm:py-10 lg:px-8">
+      {/* Header Summary */}
+      <section className="cyber-chamfer bg-gradient-to-br from-brand-crimson/50 via-white/10 to-brand-crimson/20 p-[1px]">
+        <div className="cyber-chamfer bg-gradient-to-br from-bg-oxblood via-bg-secondary to-bg-secondary p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <p className="font-tech text-xs font-bold tracking-[0.22em] text-brand-soft uppercase">
+                Organizer Access
+              </p>
+              <h1 className="mt-2 font-display text-2xl font-black text-white uppercase sm:text-3xl">
+                Admin <span className="text-brand-signal">Console</span>
+              </h1>
+              <p className="mt-2 text-sm text-text-secondary">
+                Signed in as <span className="font-semibold text-white">{adminEmail}</span>
+              </p>
+            </div>
           </div>
-          <div className="rounded-sm border border-white/10 bg-black/30 p-4">
-            <p className="font-tech text-xs font-bold tracking-wider text-zinc-400 uppercase">
-              Event registrations
-            </p>
-            <p className="mt-1 font-display text-2xl font-black text-white">
-              {events.reduce((count, event) => count + event.registrations.length, 0)}
-            </p>
+
+          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-sm border border-white/10 bg-black/45 p-4">
+              <p className="font-tech text-[11px] font-bold tracking-[0.16em] text-text-muted uppercase">
+                Main Registrations
+              </p>
+              <p className="mt-1 font-display text-2xl font-black text-white">{attendees.length}</p>
+            </div>
+            <div className="rounded-sm border border-white/10 bg-black/45 p-4">
+              <p className="font-tech text-[11px] font-bold tracking-[0.16em] text-text-muted uppercase">
+                Confirmed Passes
+              </p>
+              <p className="mt-1 font-display text-2xl font-black text-status-ok">
+                {confirmedCount}
+              </p>
+            </div>
+            <div className="rounded-sm border border-white/10 bg-black/45 p-4">
+              <p className="font-tech text-[11px] font-bold tracking-[0.16em] text-text-muted uppercase">
+                Event Registrations
+              </p>
+              <p className="mt-1 font-display text-2xl font-black text-white">
+                {totalEventRegistrations}
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -155,37 +207,42 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
       {(error || notice) && (
         <p
           role={error ? 'alert' : 'status'}
-          className={`mt-5 rounded-sm border p-3 text-sm ${
+          className={`mt-5 rounded-sm border p-3.5 text-sm ${
             error
-              ? 'border-red-500/35 bg-red-500/10 text-red-200'
-              : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200'
+              ? 'border-brand-crimson/45 bg-brand-crimson/10 text-brand-soft'
+              : 'border-status-ok/35 bg-status-ok/8 text-status-ok'
           }`}
         >
           {error || notice}
         </p>
       )}
 
-      <details className="mt-6 rounded-sm border border-white/10 bg-[#09090e]">
-        <summary className="cursor-pointer px-5 py-4 font-display text-lg font-bold text-white">
-          Add an attendee
+      {/* Add Attendee Panel */}
+      <details className="group mt-6 rounded-sm border border-white/12 bg-bg-secondary">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-display text-base font-bold text-white marker:hidden [&::-webkit-details-marker]:hidden sm:text-lg">
+          <span className="flex items-center gap-2.5">
+            <UserPlus className="h-4 w-4 text-brand-soft" />
+            Add an attendee
+          </span>
+          <ChevronDown className="h-4 w-4 text-text-muted transition-transform duration-200 group-open:rotate-180" />
         </summary>
-        <div className="border-t border-white/10 p-5">
-          <p className="mb-5 max-w-3xl text-sm leading-relaxed text-zinc-400">
+        <div className="border-t border-white/10 p-5 sm:p-6">
+          <p className="mb-5 max-w-3xl text-sm leading-relaxed text-text-secondary">
             This creates a regular attendee account and main registration, then sends an account
             setup invitation to their email. Supabase Auth email/SMTP must be configured.
           </p>
           <form onSubmit={addAttendee} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               Full name *
               <input
                 required
                 maxLength={120}
                 value={attendee.fullName}
                 onChange={(event) => setAttendee({ ...attendee, fullName: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               Email *
               <input
                 required
@@ -193,10 +250,10 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
                 maxLength={254}
                 value={attendee.email}
                 onChange={(event) => setAttendee({ ...attendee, email: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               Username *
               <input
                 required
@@ -206,10 +263,10 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
                 title="Use 3–24 letters, numbers, or underscores."
                 value={attendee.username}
                 onChange={(event) => setAttendee({ ...attendee, username: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               Phone *
               <input
                 required
@@ -217,44 +274,44 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
                 type="tel"
                 value={attendee.phone}
                 onChange={(event) => setAttendee({ ...attendee, phone: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               College / institution *
               <input
                 required
                 maxLength={160}
                 value={attendee.college}
                 onChange={(event) => setAttendee({ ...attendee, college: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               Course *
               <input
                 required
                 maxLength={120}
                 value={attendee.course}
                 onChange={(event) => setAttendee({ ...attendee, course: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
-            <label className="text-xs font-semibold text-zinc-300">
+            <label className="text-xs font-semibold text-text-secondary">
               Study year *
               <input
                 required
                 maxLength={40}
                 value={attendee.studyYear}
                 onChange={(event) => setAttendee({ ...attendee, studyYear: event.target.value })}
-                className="mt-1.5 w-full rounded-sm border border-zinc-700 bg-black/50 px-3 py-2.5 text-sm text-white outline-none focus:border-[#ff1e2d]"
+                className={inputClasses}
               />
             </label>
             <div className="flex items-end sm:col-span-2 lg:col-span-2">
               <button
                 type="submit"
                 disabled={isAdding}
-                className="rounded-sm border border-[#ff1e2d]/60 bg-[#8f0711] px-5 py-2.5 font-tech text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#c90818] disabled:cursor-wait disabled:opacity-60"
+                className="min-h-[42px] cursor-pointer rounded-sm border border-brand-crimson/65 bg-gradient-to-r from-brand-crimson to-brand-crimson px-5 py-2.5 font-tech text-xs font-bold tracking-[0.14em] text-white uppercase transition hover:from-brand-crimson hover:to-brand-crimson disabled:cursor-wait disabled:opacity-60"
               >
                 {isAdding ? 'Sending invitation…' : 'Add attendee & send invite'}
               </button>
@@ -263,20 +320,69 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
         </div>
       </details>
 
-      <section className="mt-8">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Main Registrations Table */}
+      <section className="mt-10">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-tech text-xs font-bold tracking-[0.18em] text-[#ff4d58] uppercase">
-              Main registration
+            <p className="font-tech text-xs font-bold tracking-[0.2em] text-brand-soft uppercase">
+              Main Registration
             </p>
-            <h2 className="mt-1 font-display text-xl font-bold text-white">All attendees</h2>
+            <h2 className="mt-1 font-display text-xl font-bold text-white uppercase">
+              All Attendees
+            </h2>
           </div>
           <DownloadLink href="/api/admin/export?type=attendees">Download main CSV</DownloadLink>
         </div>
 
-        <div className="overflow-x-auto rounded-sm border border-white/10 bg-[#09090e]">
+        {/* Search & Filter */}
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+            />
+            <label htmlFor="admin-attendee-search" className="sr-only">
+              Search attendees
+            </label>
+            <input
+              id="admin-attendee-search"
+              type="search"
+              value={attendeeQuery}
+              onChange={(event) => setAttendeeQuery(event.target.value)}
+              placeholder="Search name, email, username, college, course…"
+              className="w-full rounded-sm border border-white/15 bg-bg-secondary py-2.5 pl-9 pr-3.5 text-sm text-white placeholder-text-muted outline-none transition focus:border-brand-crimson"
+            />
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter attendees by status"
+            className="flex shrink-0 items-center gap-1.5"
+          >
+            {['all', 'confirmed', 'cancelled'].map((status) => {
+              const active = statusFilter === status
+              return (
+                <button
+                  key={status}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setStatusFilter(status)}
+                  className={`min-h-[40px] cursor-pointer rounded-sm border px-3 py-1.5 font-tech text-[11px] font-bold tracking-wider uppercase transition ${
+                    active
+                      ? 'border-brand-crimson bg-bg-oxblood text-white'
+                      : 'border-white/12 bg-bg-secondary text-text-secondary hover:border-white/30'
+                  }`}
+                >
+                  {status}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-sm border border-white/12 bg-bg-secondary">
           <table className="w-full min-w-[1050px] text-left text-sm">
-            <thead className="bg-white/5 text-xs uppercase text-zinc-400">
+            <thead className="border-b border-white/10 bg-white/[0.04] font-tech text-[11px] tracking-[0.14em] text-text-secondary uppercase">
               <tr>
                 <th className="px-4 py-3">Attendee</th>
                 <th className="px-4 py-3">Username</th>
@@ -289,61 +395,73 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
                 <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {attendees.map((registeredAttendee) => (
-                <tr key={registeredAttendee.id} className="align-top">
-                  <td className="px-4 py-3">
+            <tbody className="divide-y divide-white/[0.06]">
+              {filteredAttendees.map((registeredAttendee) => (
+                <tr key={registeredAttendee.id} className="align-top transition-colors hover:bg-white/[0.02]">
+                  <td className="px-4 py-3.5">
                     <p className="font-semibold text-white">{registeredAttendee.full_name}</p>
-                    <p className="mt-1 text-xs text-zinc-400">{registeredAttendee.email}</p>
+                    <p className="mt-0.5 text-xs text-text-muted">{registeredAttendee.email}</p>
                   </td>
-                  <td className="px-4 py-3 text-zinc-300">
+                  <td className="px-4 py-3.5 text-text-secondary">
                     {registeredAttendee.username ? `@${registeredAttendee.username}` : '—'}
                   </td>
-                  <td className="px-4 py-3 text-zinc-300">{registeredAttendee.phone || '—'}</td>
-                  <td className="px-4 py-3 text-zinc-300">{registeredAttendee.college || '—'}</td>
-                  <td className="px-4 py-3 text-zinc-300">{registeredAttendee.course || '—'}</td>
-                  <td className="px-4 py-3 text-zinc-300">{registeredAttendee.study_year || '—'}</td>
-                  <td className="px-4 py-3 text-zinc-400">{formatDate(registeredAttendee.registeredAt)}</td>
-                  <td className="px-4 py-3"><StatusBadge status={registeredAttendee.status} /></td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3.5 text-text-secondary">{registeredAttendee.phone || '—'}</td>
+                  <td className="px-4 py-3.5 text-text-secondary">{registeredAttendee.college || '—'}</td>
+                  <td className="px-4 py-3.5 text-text-secondary">{registeredAttendee.course || '—'}</td>
+                  <td className="px-4 py-3.5 text-text-secondary">{registeredAttendee.study_year || '—'}</td>
+                  <td className="px-4 py-3.5 text-xs text-text-secondary">{formatDate(registeredAttendee.registeredAt)}</td>
+                  <td className="px-4 py-3.5"><StatusBadge status={registeredAttendee.status} /></td>
+                  <td className="px-4 py-3.5">
                     {registeredAttendee.status === 'confirmed' && (
                       <button
                         type="button"
                         disabled={pendingRegistration === registeredAttendee.id}
                         onClick={() => cancelRegistration(registeredAttendee)}
-                        className="rounded-sm border border-red-500/35 px-2.5 py-1.5 text-xs text-red-200 hover:bg-red-500/10 disabled:opacity-50"
+                        className="cursor-pointer rounded-sm border border-brand-crimson/40 px-2.5 py-1.5 font-tech text-[11px] font-semibold tracking-wider text-brand-soft uppercase transition hover:bg-brand-crimson/12 disabled:opacity-50"
                       >
-                        {pendingRegistration === registeredAttendee.id ? 'Cancelling…' : 'Cancel registration'}
+                        {pendingRegistration === registeredAttendee.id ? 'Cancelling…' : 'Cancel'}
                       </button>
                     )}
                   </td>
                 </tr>
               ))}
-              {attendees.length === 0 && (
-                <tr><td colSpan={9} className="px-4 py-8 text-center text-zinc-500">No main registrations yet.</td></tr>
+              {filteredAttendees.length === 0 && (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-text-muted">
+                    {attendees.length === 0
+                      ? 'No main registrations yet.'
+                      : 'No attendees match your search or status filter.'}
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-zinc-500">
-          Cancelling keeps the attendee account and registration history; it also cancels their event registrations.
+        <p className="mt-2.5 text-xs leading-relaxed text-text-muted">
+          Cancelling keeps the attendee account and registration history; it also cancels their
+          event registrations.
         </p>
       </section>
 
-      <section className="mt-10">
+      {/* Event Enrollments */}
+      <section className="mt-12">
         <div className="mb-5">
-          <p className="font-tech text-xs font-bold tracking-[0.18em] text-[#ff4d58] uppercase">
-            Event enrollments
+          <p className="font-tech text-xs font-bold tracking-[0.2em] text-brand-soft uppercase">
+            Event Enrollments
           </p>
-          <h2 className="mt-1 font-display text-xl font-bold text-white">Registrations by event</h2>
+          <h2 className="mt-1 font-display text-xl font-bold text-white uppercase">
+            Registrations By Event
+          </h2>
         </div>
-        <div className="space-y-4">
+        <div className="space-y-5">
           {events.map((event) => (
-            <section key={event.id} className="rounded-sm border border-white/10 bg-[#09090e]">
+            <section key={event.id} className="overflow-hidden rounded-sm border border-white/12 bg-bg-secondary">
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                 <span>
-                  <span className="block font-display text-sm font-bold text-white">{event.title}</span>
-                  <span className="mt-1 block text-xs text-zinc-400">
+                  <span className="block font-display text-sm font-bold text-white uppercase sm:text-base">
+                    {event.title}
+                  </span>
+                  <span className="mt-1 block text-xs text-text-muted">
                     {event.registrations.length} registration{event.registrations.length === 1 ? '' : 's'}
                   </span>
                 </span>
@@ -353,7 +471,7 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
               </div>
               <div className="overflow-x-auto border-t border-white/10">
                 <table className="w-full min-w-[1000px] text-left text-sm">
-                  <thead className="bg-white/5 text-xs uppercase text-zinc-400">
+                  <thead className="border-b border-white/10 bg-white/[0.04] font-tech text-[11px] tracking-[0.14em] text-text-secondary uppercase">
                     <tr>
                       <th className="px-4 py-3">Attendee</th>
                       <th className="px-4 py-3">Contact / college</th>
@@ -363,49 +481,55 @@ export default function AdminConsole({ adminEmail, attendees, events }) {
                       <th className="px-4 py-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-white/[0.06]">
                     {event.registrations.map((registration) => (
-                      <tr key={registration.id} className="align-top">
-                        <td className="px-4 py-3">
+                      <tr key={registration.id} className="align-top transition-colors hover:bg-white/[0.02]">
+                        <td className="px-4 py-3.5">
                           <p className="font-semibold text-white">{registration.attendee.full_name}</p>
-                          <p className="mt-1 text-xs text-zinc-400">{registration.attendee.username ? `@${registration.attendee.username}` : ''}</p>
+                          <p className="mt-0.5 text-xs text-text-muted">
+                            {registration.attendee.username ? `@${registration.attendee.username}` : ''}
+                          </p>
                         </td>
-                        <td className="px-4 py-3 text-xs leading-relaxed text-zinc-300">
+                        <td className="px-4 py-3.5 text-xs leading-relaxed text-text-secondary">
                           <p>{registration.attendee.email}</p>
                           <p>{registration.attendee.phone || '—'}</p>
                           <p>{registration.attendee.college || '—'}</p>
                         </td>
-                        <td className="px-4 py-3 text-zinc-300">
+                        <td className="px-4 py-3.5 text-text-secondary">
                           <p className="capitalize">{registration.participationMode}</p>
-                          <p className="mt-1 text-xs text-zinc-500">{registration.teamName || '—'}</p>
+                          <p className="mt-0.5 text-xs text-text-muted">{registration.teamName || '—'}</p>
                         </td>
-                        <td className="max-w-md px-4 py-3 text-xs text-zinc-300">
+                        <td className="max-w-md px-4 py-3.5 text-xs text-text-secondary">
                           <dl className="space-y-1.5">
                             {Object.entries(registration.answers).map(([key, value]) => (
                               <div key={key}>
-                                <dt className="inline text-zinc-500">{key}: </dt>
-                                <dd className="inline break-words">{formatAnswer(value)}</dd>
+                                <dt className="inline text-text-muted">{key}: </dt>
+                                <dd className="inline break-words text-text-primary">{formatAnswer(value)}</dd>
                               </div>
                             ))}
                             {registration.eventId === 'venture-tournament' && registration.answers.startupDeckFile?.path && (
                               <a
                                 href={`/api/admin/decks?id=${encodeURIComponent(registration.id)}`}
-                                className="mt-2 inline-block text-[#ff858d] underline underline-offset-2 hover:text-white"
+                                className="mt-2 inline-block font-tech text-[11px] font-bold tracking-wider text-brand-soft uppercase underline underline-offset-4 hover:text-white"
                               >
                                 Download pitch deck
                               </a>
                             )}
                             {Object.keys(registration.answers).length === 0 && (
-                              <span className="text-zinc-500">No extra details.</span>
+                              <span className="text-text-muted">No extra details.</span>
                             )}
                           </dl>
                         </td>
-                        <td className="px-4 py-3 text-xs text-zinc-400">{formatDate(registration.registeredAt)}</td>
-                        <td className="px-4 py-3"><StatusBadge status={registration.status} /></td>
+                        <td className="px-4 py-3.5 text-xs text-text-secondary">{formatDate(registration.registeredAt)}</td>
+                        <td className="px-4 py-3.5"><StatusBadge status={registration.status} /></td>
                       </tr>
                     ))}
                     {event.registrations.length === 0 && (
-                      <tr><td colSpan={6} className="px-4 py-8 text-center text-zinc-500">No registrations for this event yet.</td></tr>
+                      <tr>
+                        <td colSpan={6} className="px-4 py-10 text-center text-sm text-text-muted">
+                          No registrations for this event yet.
+                        </td>
+                      </tr>
                     )}
                   </tbody>
                 </table>

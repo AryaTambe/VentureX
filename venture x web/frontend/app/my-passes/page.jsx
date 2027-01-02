@@ -1,20 +1,26 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { ArrowRight, Ticket } from 'lucide-react'
 import AccountNavigation from '../account-navigation'
-import { createSupabaseAdminClient } from '../../src/lib/server/supabase-admin'
-import { getCurrentAccount } from '../../src/lib/server/current-account'
+import DownloadPassButton from './download-pass-button'
+import { createSupabaseAdminClient } from '@/lib/server/supabase-admin'
+import { getCurrentAccount } from '@/lib/server/current-account'
 
 function PassSetupMessage() {
   return (
     <>
       <AccountNavigation isAdmin={false} currentPage="passes" />
-      <main className="min-h-[calc(100dvh-4rem)] bg-[#050507] px-4 py-10 text-zinc-100 sm:px-6">
-        <div className="mx-auto mt-10 max-w-3xl rounded-sm border border-amber-500/30 bg-amber-500/5 p-6">
-          <h1 className="font-display text-xl font-bold text-white">Entry pass setup is incomplete</h1>
-          <p className="mt-3 text-sm leading-relaxed text-amber-100">
-            The Supabase attendee-registration migration is missing. Ask the project owner to apply
-            the pending migrations in timestamp order, then reload this page.
-          </p>
+      <main id="main-content" className="min-h-[calc(100dvh-4rem)] bg-bg-primary px-4 py-12 text-text-primary sm:px-6">
+        <div className="cyber-chamfer mx-auto max-w-2xl bg-gradient-to-b from-status-warn/45 to-white/10 p-[1px]">
+          <div className="cyber-chamfer bg-bg-secondary p-6 sm:p-8">
+            <h1 className="font-display text-xl font-bold text-white">
+              Entry pass setup is incomplete
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-status-warn">
+              The Supabase attendee-registration migration is missing. Ask the project owner to
+              apply the pending migrations in timestamp order, then reload this page.
+            </p>
+          </div>
         </div>
       </main>
     </>
@@ -73,43 +79,95 @@ export default async function MyPassesPage() {
   return (
     <>
       <AccountNavigation isAdmin={false} currentPage="passes" />
-      <main className="min-h-[calc(100dvh-4rem)] bg-[#050507] px-4 py-10 text-zinc-100 sm:px-6">
-        <div className="mx-auto max-w-3xl">
-          <section className="mt-10 rounded-sm border border-[#ff1e2d]/30 bg-[#09090e] p-6 sm:p-8">
-            <p className="font-tech text-xs font-bold tracking-[0.2em] text-[#ff4d58] uppercase">
-              Attendee entry pass
+      <main
+        id="main-content"
+        className="relative min-h-[calc(100dvh-4rem)] overflow-x-clip bg-bg-primary px-4 py-10 text-text-primary sm:px-6 sm:py-14"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_65%_45%_at_50%_6%,rgba(165,12,24,0.18),transparent_68%)]"
+        />
+
+        <div className="relative z-10 mx-auto max-w-3xl">
+          <div className="mb-6">
+            <p className="font-tech text-xs font-bold tracking-[0.22em] text-brand-soft uppercase">
+              Attendee Entry Pass
             </p>
-            <h1 className="mt-2 font-display text-2xl font-black text-white">
-              Your Venture X pass
+            <h1 className="mt-2 font-display text-2xl font-black text-white uppercase sm:text-3xl">
+              Your Venture <span className="text-brand-signal">X</span> Pass
             </h1>
-            <p className="mt-3 text-sm text-zinc-300">
-              {account.profile.full_name} · {account.profile.college || 'College not set'}
-            </p>
-            <p className="mt-2 font-tech text-sm font-bold tracking-wider text-white">{passId}</p>
-            <p className="mt-3 text-sm text-zinc-400">
-              This is your main event entry pass. Event participation is registered separately using
-              the event form on the home page.
-            </p>
-            {canDownload ? (
-              <a
-                href="/api/passes/entry-pass"
-                className="mt-6 inline-flex rounded-sm border border-[#ff1e2d]/70 bg-gradient-to-r from-[#c90818] to-[#60030a] px-5 py-3 font-tech text-xs font-bold tracking-[0.16em] text-white uppercase transition hover:from-[#ff1e2d] hover:to-[#92040f]"
-              >
-                Download entry pass
-              </a>
-            ) : (
-              <p className="mt-6 rounded-sm border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-200">
-                This registration is cancelled. Contact an event organizer for help.
+          </div>
+
+          <section className="cyber-chamfer bg-gradient-to-br from-brand-crimson/65 via-white/12 to-brand-crimson/30 p-[1px]">
+            <div className="cyber-chamfer bg-gradient-to-br from-bg-oxblood via-bg-secondary to-bg-secondary p-6 sm:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-brand-crimson/40 bg-bg-oxblood text-brand-soft">
+                    <Ticket className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-tech text-[11px] font-bold tracking-[0.18em] text-text-muted uppercase">
+                      Pass Identifier
+                    </p>
+                    <p className="mt-0.5 font-display text-lg font-black tracking-wide text-white sm:text-xl">
+                      {passId}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className={`inline-flex rounded-sm border px-2.5 py-1 font-tech text-[11px] font-bold tracking-[0.14em] uppercase ${
+                    canDownload
+                      ? 'border-status-ok/35 bg-status-ok/10 text-status-ok'
+                      : 'border-status-warn/35 bg-status-warn/10 text-status-warn'
+                  }`}
+                >
+                  {registration.status}
+                </span>
+              </div>
+
+              <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="font-tech text-[11px] font-bold tracking-[0.16em] text-text-muted uppercase">
+                    Attendee
+                  </dt>
+                  <dd className="mt-1 text-base font-semibold text-white">
+                    {account.profile.full_name}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-tech text-[11px] font-bold tracking-[0.16em] text-text-muted uppercase">
+                    Institution
+                  </dt>
+                  <dd className="mt-1 text-sm text-text-primary">
+                    {account.profile.college || 'College not set'}
+                  </dd>
+                </div>
+              </dl>
+
+              <p className="mt-6 text-sm leading-relaxed text-text-secondary">
+                This is your main event entry pass containing a unique QR code. Competition
+                participation is registered separately through the event form on the home page.
               </p>
-            )}
+
+              {canDownload ? (
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <DownloadPassButton />
+                  <Link
+                    href="/#register"
+                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-sm border border-white/15 bg-white/5 px-5 py-2.5 font-tech text-xs font-bold tracking-[0.15em] text-text-primary uppercase transition hover:border-brand-crimson/60 hover:bg-bg-oxblood hover:text-white"
+                  >
+                    Register for an event
+                    <ArrowRight className="h-4 w-4 text-brand-soft" />
+                  </Link>
+                </div>
+              ) : (
+                <p className="mt-6 rounded-sm border border-status-warn/30 bg-status-warn/8 p-3.5 text-sm text-status-warn">
+                  This registration is cancelled. Contact an event organizer for help.
+                </p>
+              )}
+            </div>
           </section>
-          <p className="mt-5 text-sm text-zinc-400">
-            Looking to enter a competition?{' '}
-            <Link href="/#register" className="text-[#ff7a85] underline underline-offset-4">
-              Register for an event
-            </Link>
-            .
-          </p>
         </div>
       </main>
     </>

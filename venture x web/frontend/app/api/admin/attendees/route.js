@@ -1,5 +1,6 @@
-import { isCurrentAccountAdmin, isSameOriginRequest } from '../../../../src/lib/server/admin-authorization'
-import { createSupabaseAdminClient } from '../../../../src/lib/server/supabase-admin'
+import { isCurrentAccountAdmin, isSameOriginRequest } from '@/lib/server/admin-authorization'
+import { getPublicOrigin } from '@/lib/server/request-origin'
+import { createSupabaseAdminClient } from '@/lib/server/supabase-admin'
 
 const USERNAME_PATTERN = /^[a-z0-9_]{3,24}$/
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
@@ -92,7 +93,7 @@ export async function POST(request) {
     return Response.json({ error: 'That username is already in use.' }, { status: 409 })
   }
 
-  const redirectTo = new URL('/auth/callback?next=%2Fdashboard', request.url).toString()
+  const redirectTo = new URL('/auth/callback?next=%2Fdashboard', getPublicOrigin(request)).toString()
   const { data, error } = await admin.auth.admin.inviteUserByEmail(validation.profile.email, {
     data: validation.profile.metadata,
     redirectTo,

@@ -1,6 +1,6 @@
-import { EVENTS } from '../../../../src/data/events'
-import { isCurrentAccountAdmin } from '../../../../src/lib/server/admin-authorization'
-import { getAdminRegistrationData } from '../../../../src/lib/server/admin-registration-data'
+import { EVENTS } from '@/data/events'
+import { isCurrentAccountAdmin } from '@/lib/server/admin-authorization'
+import { getAdminRegistrationData } from '@/lib/server/admin-registration-data'
 
 function csvCell(value) {
   let text = value === null || value === undefined ? '' : String(value)

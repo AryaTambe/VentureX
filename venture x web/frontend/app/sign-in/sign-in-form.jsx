@@ -1,8 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { createSupabaseBrowserClient } from '../../src/lib/supabase/client'
+import { Eye, EyeOff } from 'lucide-react'
+import { createSupabaseBrowserClient } from '@/lib/supabase/client'
 
 const initialProfile = {
   fullName: '',
@@ -17,7 +18,11 @@ function getSignUpErrorMessage(message) {
   const normalizedMessage = message.toLowerCase()
 
   if (normalizedMessage.includes('database error saving new user')) {
-    return 'Supabase could not save your attendee profile. Confirm all five migrations in backend/supabase/migrations were applied in timestamp order, especially 20261230220000_admin_registration_management.sql and 20261231100000_separate_course_and_study_year.sql. If they are already applied, check the Supabase Auth and Postgres logs for the profile-trigger error.'
+    return 'That username may already be taken. Try a different one. If it still fails, contact an organizer.'
+  }
+
+  if (normalizedMessage.includes('fetch') || normalizedMessage.includes('network')) {
+    return 'Could not reach the server. Check your internet and try again.'
   }
 
   if (normalizedMessage.includes('rate limit')) {
@@ -34,12 +39,18 @@ function getSignUpErrorMessage(message) {
 export default function SignInForm() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const [mode, setMode] = useState(searchParams.get('mode') === 'signup' ? 'signup' : 'login')
+  const requestedMode = searchParams.get('mode') === 'signup' ? 'signup' : 'login'
+  const [mode, setMode] = useState(requestedMode)
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [profile, setProfile] = useState(initialProfile)
   const [error, setError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    setMode(requestedMode)
+  }, [requestedMode])
 
   const callbackError = searchParams.get('error')
   const callbackMessage =
@@ -93,8 +104,9 @@ export default function SignInForm() {
         }
 
         if (!data.session) {
+          console.error('Signup returned no session: turn off email confirmation in Supabase Auth.')
           setError(
-            'Email confirmation is still enabled in Supabase. Disable email confirmations in Authentication settings, then try again.',
+            'Your account needs activation before you can sign in. Please contact an organizer.',
           )
           return
         }
@@ -122,19 +134,23 @@ export default function SignInForm() {
       router.replace('/my-passes')
       router.refresh()
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Unable to complete your request. Please try again.',
-      )
+      console.error('Account request failed:', requestError)
+      setError('Could not reach the server. Check your internet and try again.')
     } finally {
       setIsSubmitting(false)
     }
   }
 
+  const inputClasses =
+    'w-full rounded-sm border border-white/15 bg-black/60 px-4 py-3 text-base text-white outline-none transition placeholder:text-text-muted focus:border-brand-crimson focus:ring-1 focus:ring-brand-crimson/50'
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="mb-5 grid grid-cols-2 rounded-sm border border-white/10 bg-black/30 p-1">
+      <div
+        role="group"
+        aria-label="Account action"
+        className="mb-5 grid grid-cols-2 rounded-sm border border-white/10 bg-black/45 p-1"
+      >
         {[
           { id: 'login', label: 'Sign In' },
           { id: 'signup', label: 'Create Account' },
@@ -144,10 +160,10 @@ export default function SignInForm() {
             type="button"
             aria-pressed={mode === option.id}
             onClick={() => selectMode(option.id)}
-            className={`rounded-sm px-3 py-2.5 font-tech text-xs font-bold tracking-wider uppercase transition ${
+            className={`min-h-[42px] cursor-pointer rounded-sm px-3 py-2 font-tech text-xs font-bold tracking-[0.14em] uppercase transition ${
               mode === option.id
-                ? 'bg-[#8f0711] text-white'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-gradient-to-r from-brand-crimson to-brand-crimson text-white'
+                : 'text-text-secondary hover:text-white'
             }`}
           >
             {option.label}
@@ -158,10 +174,10 @@ export default function SignInForm() {
       {(callbackMessage || error) && (
         <p
           role={error ? 'alert' : 'status'}
-          className={`rounded-sm border p-3 text-sm ${
+          className={`rounded-sm border p-3 text-sm leading-relaxed ${
             error
-              ? 'border-red-500/35 bg-red-500/10 text-red-200'
-              : 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200'
+              ? 'border-brand-crimson/45 bg-brand-crimson/10 text-brand-soft'
+              : 'border-status-ok/30 bg-status-ok/8 text-status-ok'
           }`}
         >
           {error || callbackMessage}
@@ -173,7 +189,7 @@ export default function SignInForm() {
           <div>
             <label
               htmlFor="full-name"
-              className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
+              className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
             >
               Full name
             </label>
@@ -186,14 +202,14 @@ export default function SignInForm() {
               maxLength={120}
               value={profile.fullName}
               onChange={(event) => setProfile({ ...profile, fullName: event.target.value })}
-              className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ff1e2d]"
+              className={inputClasses}
             />
           </div>
 
           <div>
             <label
               htmlFor="username"
-              className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
+              className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
             >
               Unique username
             </label>
@@ -210,9 +226,9 @@ export default function SignInForm() {
               value={profile.username}
               onChange={(event) => setProfile({ ...profile, username: event.target.value })}
               placeholder="e.g. arya_23"
-              className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ff1e2d]"
+              className={inputClasses}
             />
-            <p className="mt-1 text-xs text-zinc-500">3–24 letters, numbers, or underscores.</p>
+            <p className="mt-1 text-xs text-text-muted">3–24 letters, numbers, or underscores.</p>
           </div>
         </>
       )}
@@ -220,7 +236,7 @@ export default function SignInForm() {
       <div>
         <label
           htmlFor="identifier"
-          className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
+          className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
         >
           {mode === 'signup' ? 'Email address' : 'Email or username'}
         </label>
@@ -233,7 +249,7 @@ export default function SignInForm() {
           value={identifier}
           onChange={(event) => setIdentifier(event.target.value)}
           placeholder={mode === 'signup' ? 'you@example.com' : 'you@example.com or username'}
-          className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ff1e2d]"
+          className={inputClasses}
         />
       </div>
 
@@ -242,7 +258,7 @@ export default function SignInForm() {
           <div>
             <label
               htmlFor="phone"
-              className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
+              className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
             >
               Phone
             </label>
@@ -255,14 +271,14 @@ export default function SignInForm() {
               maxLength={32}
               value={profile.phone}
               onChange={(event) => setProfile({ ...profile, phone: event.target.value })}
-              className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition focus:border-[#ff1e2d]"
+              className={inputClasses}
             />
           </div>
 
           <div>
             <label
               htmlFor="college"
-              className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
+              className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
             >
               College / institution
             </label>
@@ -275,49 +291,51 @@ export default function SignInForm() {
               maxLength={160}
               value={profile.college}
               onChange={(event) => setProfile({ ...profile, college: event.target.value })}
-              className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition focus:border-[#ff1e2d]"
+              className={inputClasses}
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="course"
-              className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
-            >
-              Course
-            </label>
-            <input
-              id="course"
-              name="course"
-              type="text"
-              autoComplete="off"
-              required
-              maxLength={120}
-              value={profile.course}
-              onChange={(event) => setProfile({ ...profile, course: event.target.value })}
-              placeholder="e.g. B.Com"
-              className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ff1e2d]"
-            />
-          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="course"
+                className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
+              >
+                Course
+              </label>
+              <input
+                id="course"
+                name="course"
+                type="text"
+                autoComplete="off"
+                required
+                maxLength={120}
+                value={profile.course}
+                onChange={(event) => setProfile({ ...profile, course: event.target.value })}
+                placeholder="e.g. B.Com"
+                className={inputClasses}
+              />
+            </div>
 
-          <div>
-            <label
-              htmlFor="study-year"
-              className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
-            >
-              Study year
-            </label>
-            <input
-              id="study-year"
-              name="study-year"
-              type="text"
-              required
-              maxLength={40}
-              value={profile.studyYear}
-              onChange={(event) => setProfile({ ...profile, studyYear: event.target.value })}
-              placeholder="e.g. Second year"
-              className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition placeholder:text-zinc-600 focus:border-[#ff1e2d]"
-            />
+            <div>
+              <label
+                htmlFor="study-year"
+                className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
+              >
+                Study year
+              </label>
+              <input
+                id="study-year"
+                name="study-year"
+                type="text"
+                required
+                maxLength={40}
+                value={profile.studyYear}
+                onChange={(event) => setProfile({ ...profile, studyYear: event.target.value })}
+                placeholder="e.g. Second year"
+                className={inputClasses}
+              />
+            </div>
           </div>
         </>
       )}
@@ -325,31 +343,41 @@ export default function SignInForm() {
       <div>
         <label
           htmlFor="password"
-          className="mb-2 block font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase"
+          className="mb-1.5 block font-tech text-xs font-bold tracking-[0.16em] text-text-secondary uppercase"
         >
           Password
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-          required
-          minLength={mode === 'signup' ? 8 : undefined}
-          maxLength={128}
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          className="w-full rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-base text-white outline-none transition focus:border-[#ff1e2d]"
-        />
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+            required
+            minLength={mode === 'signup' ? 8 : undefined}
+            maxLength={128}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            className={`${inputClasses} pr-11`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? 'Hide password' : 'Show password'}
+            className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-sm text-text-muted transition hover:text-white"
+          >
+            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+          </button>
+        </div>
         {mode === 'signup' && (
-          <p className="mt-1 text-xs text-zinc-500">Use at least 8 characters.</p>
+          <p className="mt-1 text-xs text-text-muted">Use at least 8 characters.</p>
         )}
       </div>
 
       <button
         type="submit"
         disabled={isSubmitting}
-        className="cyber-chamfer-sm w-full border border-[#ff1e2d]/70 bg-gradient-to-r from-[#c90818] to-[#60030a] px-5 py-3 font-tech text-sm font-bold tracking-[0.16em] text-white uppercase transition hover:from-[#ff1e2d] hover:to-[#92040f] disabled:cursor-wait disabled:opacity-60"
+        className="cyber-chamfer-sm min-h-[48px] w-full cursor-pointer border border-brand-crimson/70 bg-gradient-to-r from-brand-crimson to-brand-crimson px-5 py-3 font-tech text-sm font-bold tracking-[0.16em] text-white uppercase transition hover:from-brand-crimson hover:to-brand-crimson disabled:cursor-wait disabled:opacity-60"
       >
         {isSubmitting
           ? mode === 'signup'
@@ -360,7 +388,7 @@ export default function SignInForm() {
             : 'Sign in'}
       </button>
 
-      <p className="text-center text-xs leading-relaxed text-zinc-500">
+      <p className="text-center text-xs leading-relaxed text-text-muted">
         {mode === 'signup'
           ? 'Your email is used for account access and contact; no verification email will be sent.'
           : 'Sign in with the email address or username on your account.'}

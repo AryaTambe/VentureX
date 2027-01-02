@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
-import { getCurrentAccount } from '../../src/lib/server/current-account'
-import { getAdminRegistrationData } from '../../src/lib/server/admin-registration-data'
-import { EVENTS } from '../../src/data/events'
+import { getCurrentAccount } from '@/lib/server/current-account'
+import { getAdminRegistrationData } from '@/lib/server/admin-registration-data'
+import { EVENTS } from '@/data/events'
 import AccountNavigation from '../account-navigation'
 import AdminConsole from './admin-console'
 
@@ -25,7 +25,7 @@ export default async function AdminPage() {
   return (
     <>
       <AccountNavigation isAdmin currentPage="admin" />
-      <main className="min-h-[calc(100dvh-4rem)] bg-[#050507]">
+      <main className="min-h-[calc(100dvh-4rem)] bg-bg-primary">
         <AdminConsole adminEmail={account.user.email} attendees={attendees} events={events} />
       </main>
     </>

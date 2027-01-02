@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { EVENTS } from '../../data/events'
+import { EVENTS } from '@/data/events'
 import { createSupabaseAdminClient } from './supabase-admin'
 
 export async function getAdminRegistrationData() {

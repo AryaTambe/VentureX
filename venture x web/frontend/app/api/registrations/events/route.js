@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import { EVENTS } from '../../../../src/data/events'
-import { isSameOriginRequest } from '../../../../src/lib/server/admin-authorization'
-import { createSupabaseAdminClient } from '../../../../src/lib/server/supabase-admin'
-import { createSupabaseUserClient } from '../../../../src/lib/server/supabase-user'
+import { EVENTS } from '@/data/events'
+import { isSameOriginRequest } from '@/lib/server/admin-authorization'
+import { createSupabaseAdminClient } from '@/lib/server/supabase-admin'
+import { createSupabaseUserClient } from '@/lib/server/supabase-user'
 
 const MAX_DECK_SIZE = 10 * 1024 * 1024
 const DECK_TYPES = {

@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { createSupabaseBrowserClient } from '../../src/lib/supabase/client'
 
 export default function SignOutButton() {
   const router = useRouter()
@@ -14,6 +13,7 @@ export default function SignOutButton() {
     setIsSigningOut(true)
 
     try {
+      const { createSupabaseBrowserClient } = await import('@/lib/supabase/client')
       const supabase = createSupabaseBrowserClient()
       const { error: signOutError } = await supabase.auth.signOut()
 
@@ -36,13 +36,17 @@ export default function SignOutButton() {
   }
 
   return (
-    <div className="flex items-center gap-3">
-      {error && <p role="alert" className="text-xs text-red-300">{error}</p>}
+    <div className="flex flex-wrap items-center gap-2">
+      {error && (
+        <p role="alert" className="text-xs text-brand-soft">
+          {error}
+        </p>
+      )}
       <button
         type="button"
         onClick={handleSignOut}
         disabled={isSigningOut}
-        className="rounded-sm border border-zinc-700 px-3 py-2 font-tech text-xs font-bold tracking-wider text-zinc-200 uppercase transition hover:border-[#ff1e2d] hover:text-white disabled:opacity-60"
+        className="min-h-[38px] cursor-pointer rounded-[2px] border border-border-strong bg-transparent px-3.5 py-2 font-tech text-[11px] font-bold tracking-[0.16em] text-text-primary uppercase transition-colors hover:border-brand-crimson hover:bg-bg-oxblood hover:text-text-primary disabled:cursor-wait disabled:opacity-60"
       >
         {isSigningOut ? 'Signing out…' : 'Sign out'}
       </button>

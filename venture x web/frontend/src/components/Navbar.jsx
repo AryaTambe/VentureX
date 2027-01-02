@@ -1,147 +1,476 @@
-import { useState } from 'react'
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Ticket, Menu, X, Flame } from 'lucide-react'
+import { ArrowUpRight, Menu, X } from 'lucide-react'
+import { EDITORIAL_EASE, TACTILE_SPRING } from '@/lib/motion'
 import CyberButton from './CyberButton'
 import SignOutButton from '../../app/dashboard/sign-out-button'
 
+const NAV_LINKS = [
+  { index: '01', label: 'About', href: '#about', id: 'about' },
+  { index: '02', label: 'Arenas', href: '#events', id: 'events' },
+  { index: '03', label: 'Spotlights', href: '#spotlights', id: 'spotlights' },
+  { index: '04', label: 'Rules', href: '#rules', id: 'rules' },
+  { index: '05', label: 'Partners', href: '#partners', id: 'partners' },
+]
+
 export default function Navbar({ authUser, authLoaded }) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const [hidden, setHidden] = useState(false)
+  const [overlayTop, setOverlayTop] = useState(60)
+  const [activeSection, setActiveSection] = useState('')
+  const headerRef = useRef(null)
+  const barRef = useRef(null)
+  const toggleRef = useRef(null)
+  const overlayRef = useRef(null)
+  const navTimerRef = useRef(null)
+  const lastScrollYRef = useRef(0)
+  const savedScrollYRef = useRef(0)
+  const pendingHrefRef = useRef(null)
+  const scrollTickingRef = useRef(false)
   const router = useRouter()
 
-  const links = [
-    { label: 'About', href: '#about' },
-    { label: 'Arenas', href: '#events' },
-    { label: 'Rules', href: '#rules' },
-    { label: 'Special Mechanics', href: '#spotlights' },
-    { label: 'Partners', href: '#partners' },
-  ]
+  const measureHeaderHeight = () => {
+    if (headerRef.current) {
+      return Math.ceil(headerRef.current.getBoundingClientRect().height)
+    }
+    if (barRef.current) {
+      return Math.ceil(barRef.current.getBoundingClientRect().height)
+    }
+    return 60
+  }
+
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY
+    setScrolled(window.scrollY > 16)
+
+    const onScroll = () => {
+      // Ignore synthetic scroll events caused by body scroll-locking while menu is open.
+      if (mobileOpen || scrollTickingRef.current) return
+      scrollTickingRef.current = true
+
+      window.requestAnimationFrame(() => {
+        const currentY = Math.max(0, window.scrollY)
+        const delta = currentY - lastScrollYRef.current
+
+        setScrolled(currentY > 16)
+
+        if (currentY < 72) {
+          setHidden(false)
+          lastScrollYRef.current = currentY
+        } else if (Math.abs(delta) > 6) {
+          setHidden(delta > 0)
+          lastScrollYRef.current = currentY
+        }
+
+        scrollTickingRef.current = false
+      })
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [mobileOpen])
+
+  useEffect(() => {
+    return () => {
+      if (navTimerRef.current) clearTimeout(navTimerRef.current)
+    }
+  }, [])
+
+  // Active-section scroll spy for animated navigation underline
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return undefined
+
+    const sections = NAV_LINKS.map((item) => document.getElementById(item.id)).filter(Boolean)
+    if (sections.length === 0) return undefined
+
+    const visibleRatios = new Map()
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            visibleRatios.set(entry.target.id, entry.intersectionRatio)
+          } else {
+            visibleRatios.delete(entry.target.id)
+          }
+        }
+
+        if (window.scrollY < 160) {
+          setActiveSection('')
+          return
+        }
+
+        let bestId = ''
+        let bestRatio = 0
+        for (const [id, ratio] of visibleRatios.entries()) {
+          if (ratio > bestRatio) {
+            bestRatio = ratio
+            bestId = id
+          }
+        }
+        if (bestId) setActiveSection(bestId)
+      },
+      {
+        rootMargin: '-28% 0px -52% 0px',
+        threshold: [0, 0.15, 0.35, 0.6],
+      },
+    )
+
+    for (const el of sections) observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // Lock background scroll (iOS Safari + Chrome compatible) and keep overlay anchored
+  // strictly beneath the rendered sticky header.
+  useEffect(() => {
+    if (!mobileOpen) return undefined
+
+    setHidden(false)
+    setOverlayTop(measureHeaderHeight())
+
+    const savedY = window.scrollY
+    savedScrollYRef.current = savedY
+
+    const { body } = document
+    const prevStyles = {
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+      overflow: body.style.overflow,
+    }
+
+    body.style.position = 'fixed'
+    body.style.top = `-${savedY}px`
+    body.style.left = '0'
+    body.style.right = '0'
+    body.style.width = '100%'
+    body.style.overflow = 'hidden'
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false)
+        toggleRef.current?.focus()
+        return
+      }
+
+      if (event.key === 'Tab' && overlayRef.current) {
+        const insideOverlay = Array.from(
+          overlayRef.current.querySelectorAll(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          ),
+        )
+        const focusable = [toggleRef.current, ...insideOverlay].filter(Boolean)
+        if (focusable.length === 0) return
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && (document.activeElement === first || !focusable.includes(document.activeElement))) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && (document.activeElement === last || !focusable.includes(document.activeElement))) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+    }
+
+    const onResize = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileOpen(false)
+        return
+      }
+      setOverlayTop(measureHeaderHeight())
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('resize', onResize, { passive: true })
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('resize', onResize)
+
+      body.style.position = prevStyles.position
+      body.style.top = prevStyles.top
+      body.style.left = prevStyles.left
+      body.style.right = prevStyles.right
+      body.style.width = prevStyles.width
+      body.style.overflow = prevStyles.overflow
+
+      // Restore exact scroll position instantly (ignoring CSS `scroll-smooth`) before any pending anchor navigation.
+      window.scrollTo({ top: savedScrollYRef.current, behavior: 'instant' })
+      lastScrollYRef.current = savedScrollYRef.current
+      setScrolled(savedScrollYRef.current > 16)
+
+      const pendingHref = pendingHrefRef.current
+      pendingHrefRef.current = null
+      if (pendingHref && pendingHref.startsWith('#')) {
+        const targetId = pendingHref.slice(1)
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        if (navTimerRef.current) clearTimeout(navTimerRef.current)
+        navTimerRef.current = setTimeout(() => {
+          const target = targetId ? document.getElementById(targetId) : null
+          if (!target) return
+
+          const headerHeight = barRef.current
+            ? Math.ceil(barRef.current.getBoundingClientRect().height)
+            : 60
+          const targetTop = Math.max(
+            0,
+            target.getBoundingClientRect().top + window.scrollY - headerHeight - 8,
+          )
+
+          if (window.location.hash !== pendingHref) {
+            window.history.pushState(null, '', pendingHref)
+          }
+
+          window.scrollTo({
+            top: targetTop,
+            behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          })
+        }, 40)
+      }
+    }
+  }, [mobileOpen])
+
+  const handleToggleMenu = () => {
+    if (!mobileOpen) {
+      setOverlayTop(measureHeaderHeight())
+    }
+    setMobileOpen((prev) => !prev)
+  }
+
+  const handleMobileNavClick = (event, href) => {
+    event.preventDefault()
+    pendingHrefRef.current = href
+    setMobileOpen(false)
+  }
 
   return (
-    <header
-      className="sticky top-0 z-40 border-b border-[#ff1e2d]/20 bg-[#050507]/85 backdrop-blur-xl"
-      style={{ paddingTop: 'env(safe-area-inset-top)' }}
-    >
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-        {/* Brand Lockup */}
-        <a href="#top" className="group flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-[#ff1e2d]/50 bg-gradient-to-br from-[#2b0509] to-[#0a0a0f] shadow-[0_0_15px_rgba(255,30,45,0.3)] transition-transform duration-300 group-hover:scale-105">
-            <span className="font-display text-base font-black text-white">
-              V<span className="text-[#ff1e2d]">X</span>
-            </span>
-          </div>
-          <div>
-            <div className="font-display text-sm font-extrabold tracking-[0.12em] text-white">
-              VENTURE <span className="text-[#ff1e2d]">X</span>
-            </div>
-            <div className="font-tech text-[10px] font-semibold tracking-[0.2em] text-zinc-400 uppercase">
-              E-Cell • KIIC
-            </div>
-          </div>
-        </a>
-
-        {/* Desktop Nav */}
-        <nav className="hidden items-center gap-7 md:flex">
-          {links.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="group relative font-tech text-xs font-semibold tracking-[0.18em] text-zinc-300 uppercase transition-colors hover:text-white"
-            >
-              {item.label}
-              <span className="absolute -bottom-1 left-0 h-[2px] w-0 bg-gradient-to-r from-[#ff1e2d] to-[#ff7a85] transition-all duration-300 group-hover:w-full" />
-            </a>
-          ))}
-        </nav>
-
-        {/* Actions */}
-        <div className="hidden items-center gap-3 md:flex">
-          {authUser && (
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-              <Link
-                href="/my-passes"
-                className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-[#ff1e2d]/45 bg-[#1a070b] px-3.5 py-2 font-tech text-xs font-bold tracking-wider text-zinc-100 uppercase transition-colors hover:border-[#ff1e2d] hover:bg-[#2a0910]"
-              >
-                <Ticket className="h-3.5 w-3.5 text-[#ff1e2d]" />
-                My Pass
-              </Link>
-            </motion.div>
-          )}
-          {authUser && <SignOutButton />}
-          {!authUser && authLoaded ? (
-            <>
-              <Link
-                href="/sign-in?mode=login"
-                className="px-2 py-2 font-tech text-xs font-bold tracking-[0.16em] text-zinc-300 uppercase transition-colors hover:text-white"
-              >
-                Log In
-              </Link>
-              <CyberButton
-                size="sm"
-                icon={Flame}
-                onClick={() => router.push('/sign-in?mode=signup')}
-              >
-                Register Now
-              </CyberButton>
-            </>
-          ) : null}
-        </div>
-
-        {/* Mobile Menu Toggle */}
-        <button
-          type="button"
-          aria-label="Toggle Menu"
-          onClick={() => setMobileOpen((p) => !p)}
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-sm border border-zinc-800 bg-zinc-900/70 text-zinc-200 md:hidden"
+    <>
+      {mobileOpen && <div aria-hidden="true" style={{ height: `${overlayTop}px` }} />}
+      <header
+        ref={headerRef}
+        onFocusCapture={() => setHidden(false)}
+        className={`${
+          mobileOpen ? 'fixed inset-x-0 top-0' : 'sticky top-0'
+        } z-50 border-b lg:backdrop-blur-md transition-[transform,background-color,border-color] duration-300 ease-out will-change-transform ${
+          hidden && !mobileOpen ? '-translate-y-full' : 'translate-y-0'
+        } ${
+          scrolled || mobileOpen
+            ? 'border-white/[0.14] bg-bg-primary/95'
+            : 'border-white/[0.08] bg-bg-primary/82'
+        }`}
+        style={{ paddingTop: 'env(safe-area-inset-top)' }}
+      >
+        <div
+          ref={barRef}
+          className="editorial-container flex h-15 items-center justify-between gap-4 sm:h-16"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
-
-      {/* Mobile Dropdown */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden border-t border-[#ff1e2d]/20 bg-[#08080c] md:hidden"
+          {/* Brand Monogram */}
+          <a
+            href="#top"
+            onClick={(event) => {
+              if (mobileOpen) handleMobileNavClick(event, '#top')
+            }}
+            className="group flex shrink-0 items-center gap-3 rounded-[2px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-signal"
           >
-            <div className="flex flex-col gap-3 px-4 py-4">
-              {links.map((item) => (
+            <span className="flex h-8 w-8 items-center justify-center border border-white/20 bg-bg-secondary font-display text-xs font-black tracking-tight text-text-primary transition-colors duration-200 group-hover:border-brand-crimson">
+              V<span className="text-brand-crimson">X</span>
+            </span>
+            <span className="hidden font-display text-xs font-extrabold tracking-[0.18em] text-text-primary uppercase sm:inline">
+              Venture <span className="text-brand-crimson">X</span>
+            </span>
+          </a>
+
+          {/* Desktop Primary Links */}
+          <nav aria-label="Primary navigation" className="hidden items-center gap-7 lg:flex xl:gap-9">
+            {NAV_LINKS.map((item) => {
+              const isActive = activeSection === item.id
+              return (
                 <a
                   key={item.href}
                   href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="py-1.5 font-tech text-sm font-semibold tracking-[0.16em] text-zinc-200 uppercase"
+                  aria-current={isActive ? 'true' : undefined}
+                  className={`group relative py-1 font-tech text-[11px] font-semibold tracking-[0.2em] uppercase transition-colors ${
+                    isActive ? 'text-text-primary' : 'text-text-secondary hover:text-text-primary'
+                  }`}
                 >
                   {item.label}
+                  {isActive ? (
+                    <motion.span
+                      layoutId="navbar-active-underline"
+                      transition={TACTILE_SPRING}
+                      aria-hidden="true"
+                      className="absolute right-0 -bottom-0.5 left-0 h-[1.5px] bg-accent-primary"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="absolute -bottom-0.5 left-0 h-px w-0 bg-brand-crimson transition-all duration-250 ease-out group-hover:w-full"
+                    />
+                  )}
                 </a>
-              ))}
-              {authUser && (
+              )
+            })}
+          </nav>
+
+          {/* Desktop Account Actions */}
+          <div className="hidden shrink-0 items-center gap-4 lg:flex">
+            {!authLoaded ? (
+              <div
+                aria-hidden="true"
+                className="h-9 w-36 animate-pulse rounded-[2px] border border-border-subtle bg-white/[0.04]"
+              />
+            ) : authUser ? (
+              <>
                 <Link
                   href="/my-passes"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 py-1.5 font-tech text-sm font-bold tracking-[0.14em] text-[#ff4d58] uppercase"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 px-1 font-tech text-[11px] font-bold tracking-[0.18em] text-text-primary uppercase underline decoration-brand-crimson decoration-1 underline-offset-[6px] transition hover:decoration-brand-signal"
                 >
-                  <Ticket className="h-4 w-4" />
                   My Pass
+                  <ArrowUpRight className="h-3.5 w-3.5 text-brand-soft" aria-hidden="true" />
                 </Link>
-              )}
-              {authUser && <SignOutButton />}
-              {!authUser && authLoaded ? (
-                <>
-                  <Link
-                    href="/sign-in?mode=login"
-                    onClick={() => setMobileOpen(false)}
-                    className="py-1.5 font-tech text-sm font-bold tracking-[0.14em] text-zinc-200 uppercase"
+                <SignOutButton />
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/sign-in?mode=login"
+                  className="inline-flex min-h-[38px] items-center px-1 font-tech text-[11px] font-bold tracking-[0.18em] text-text-secondary uppercase transition-colors hover:text-text-primary"
+                >
+                  Log In
+                </Link>
+                <CyberButton
+                  size="sm"
+                  variant="primary"
+                  onClick={() => router.push('/sign-in?mode=signup')}
+                >
+                  Register Now
+                </CyberButton>
+              </>
+            )}
+          </div>
+
+          {/* Mobile / Tablet Menu Trigger */}
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-nav-overlay"
+            onClick={handleToggleMenu}
+            className="inline-flex min-h-[42px] shrink-0 cursor-pointer items-center gap-2 rounded-[2px] border border-white/15 bg-transparent px-3 font-tech text-[11px] font-bold tracking-[0.2em] text-text-primary uppercase transition-colors hover:border-text-primary lg:hidden"
+          >
+            <span>{mobileOpen ? 'Close' : 'Menu'}</span>
+            {mobileOpen ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Menu className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </header>
+
+      {/* True Viewport-Fixed Mobile Overlay (sibling of <header> so transform/backdrop-filter never traps it) */}
+      <AnimatePresence initial={false}>
+        {mobileOpen && (
+          <motion.div
+            ref={overlayRef}
+            id="mobile-nav-overlay"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+            className="fixed right-0 bottom-0 left-0 z-40 flex flex-col justify-between overflow-y-auto overscroll-contain border-t border-border-subtle bg-bg-primary px-5 pt-6 sm:px-8 lg:hidden"
+            style={{
+              top: `${overlayTop}px`,
+              height: `calc(100dvh - ${overlayTop}px)`,
+              paddingBottom: 'calc(2rem + env(safe-area-inset-bottom))',
+              WebkitOverflowScrolling: 'touch',
+            }}
+          >
+            <nav aria-label="Mobile navigation links" className="divide-y divide-border-subtle border-b border-border-subtle">
+              {NAV_LINKS.map((item, idx) => {
+                const isActive = activeSection === item.id
+                return (
+                  <motion.a
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isActive ? 'true' : undefined}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.28, delay: idx * 0.04, ease: EDITORIAL_EASE }}
+                    onClick={(event) => handleMobileNavClick(event, item.href)}
+                    className="group flex min-h-[60px] items-baseline justify-between gap-4 py-4"
                   >
-                    Log In
+                    <span className="flex items-baseline gap-4">
+                      <span
+                        className={`font-tech text-xs font-semibold tracking-[0.2em] ${
+                          isActive ? 'text-accent-primary' : 'text-brand-soft'
+                        }`}
+                      >
+                        {item.index}
+                      </span>
+                      <span
+                        className={`font-display text-2xl font-bold tracking-tight uppercase transition-colors sm:text-3xl ${
+                          isActive
+                            ? 'text-accent-primary'
+                            : 'text-text-primary group-hover:text-brand-signal'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    </span>
+                    <ArrowUpRight
+                      aria-hidden="true"
+                      className={`h-5 w-5 shrink-0 transition-colors ${
+                        isActive
+                          ? 'text-accent-primary'
+                          : 'text-text-muted group-hover:text-brand-signal'
+                      }`}
+                    />
+                  </motion.a>
+                )
+              })}
+            </nav>
+
+            <div className="pt-8">
+              <p className="type-index mb-4 text-text-muted">15 January 2027 · Dadar West, Mumbai</p>
+
+              {!authLoaded ? (
+                <div
+                  aria-hidden="true"
+                  className="h-12 w-full animate-pulse rounded-[2px] border border-border-subtle bg-white/[0.04]"
+                />
+              ) : authUser ? (
+                <div className="flex flex-col gap-3">
+                  <Link
+                    href="/my-passes"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[2px] border border-brand-crimson bg-brand-crimson px-5 py-3 font-tech text-xs font-bold tracking-[0.18em] text-text-primary uppercase transition hover:bg-brand-signal"
+                  >
+                    My Pass
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
+                  <div>
+                    <SignOutButton />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-3 sm:flex-row">
                   <CyberButton
-                    size="sm"
-                    className="mt-1 w-full"
+                    size="lg"
+                    variant="primary"
+                    className="w-full sm:flex-1"
                     onClick={() => {
                       setMobileOpen(false)
                       router.push('/sign-in?mode=signup')
@@ -149,12 +478,19 @@ export default function Navbar({ authUser, authLoaded }) {
                   >
                     Register Now
                   </CyberButton>
-                </>
-              ) : null}
+                  <Link
+                    href="/sign-in?mode=login"
+                    onClick={() => setMobileOpen(false)}
+                    className="inline-flex min-h-[52px] items-center justify-center rounded-[2px] border border-border-strong px-6 py-3 font-tech text-xs font-bold tracking-[0.18em] text-text-primary uppercase transition hover:border-text-primary sm:flex-1"
+                  >
+                    Log In
+                  </Link>
+                </div>
+              )}
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+    </>
   )
 }

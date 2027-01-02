@@ -64,18 +64,18 @@ export default function BirthdatePicker({ value, onChange }) {
         aria-expanded={isOpen}
         aria-required="true"
         onClick={() => setIsOpen((open) => !open)}
-        className="flex w-full items-center justify-between rounded-sm border border-zinc-700 bg-black/50 px-4 py-3 text-left text-base text-white outline-none transition hover:border-[#ff1e2d] focus:border-[#ff1e2d]"
+        className="flex w-full items-center justify-between rounded-sm border border-border-strong bg-black/50 px-4 py-3 text-left text-base text-white outline-none transition hover:border-brand-crimson focus:border-brand-crimson"
       >
-        <span className={value ? 'text-white' : 'text-zinc-500'}>
+        <span className={value ? 'text-white' : 'text-text-muted'}>
           {value ? formatBirthDate(value) : 'Select your birthdate'}
         </span>
-        <CalendarDays className="h-5 w-5 text-[#ff4d58]" />
+        <CalendarDays className="h-5 w-5 text-brand-soft" />
       </button>
 
       {selectedAge !== null && (
-        <p className="mt-2 text-sm text-zinc-300" aria-live="polite">
+        <p className="mt-2 text-sm text-text-secondary" aria-live="polite">
           Age (calculated from birthdate):{' '}
-          <span className="font-semibold text-[#ff6b73]">{selectedAge} years</span>
+          <span className="font-semibold text-brand-soft">{selectedAge} years</span>
         </p>
       )}
 
@@ -83,7 +83,7 @@ export default function BirthdatePicker({ value, onChange }) {
         <div
           role="dialog"
           aria-label="Choose birthdate"
-          className="absolute z-30 mt-2 w-full min-w-[19rem] rounded-sm border border-[#ff1e2d]/40 bg-[#09090e] p-4 shadow-[0_16px_40px_rgba(0,0,0,0.65)]"
+          className="absolute z-30 mt-2 w-full min-w-[19rem] rounded-sm border border-brand-crimson/40 bg-bg-secondary p-4 shadow-[0_16px_40px_rgba(0,0,0,0.65)]"
         >
           <div className="flex items-center gap-2">
             <select
@@ -92,7 +92,7 @@ export default function BirthdatePicker({ value, onChange }) {
               onChange={(event) =>
                 setVisibleMonth(new Date(year, Number(event.target.value), 1))
               }
-              className="min-w-0 flex-1 rounded-sm border border-zinc-700 bg-[#111116] px-2 py-2 font-tech text-sm font-bold text-white outline-none focus:border-[#ff1e2d]"
+              className="min-w-0 flex-1 rounded-sm border border-border-strong bg-bg-elevated px-2 py-2 font-tech text-sm font-bold text-white outline-none focus:border-brand-crimson"
             >
               {MONTHS.map((monthName, index) => (
                 <option key={monthName} value={index}>
@@ -106,7 +106,7 @@ export default function BirthdatePicker({ value, onChange }) {
               onChange={(event) =>
                 setVisibleMonth(new Date(Number(event.target.value), month, 1))
               }
-              className="w-24 rounded-sm border border-zinc-700 bg-[#111116] px-2 py-2 font-tech text-sm font-bold text-white outline-none focus:border-[#ff1e2d]"
+              className="w-24 rounded-sm border border-border-strong bg-bg-elevated px-2 py-2 font-tech text-sm font-bold text-white outline-none focus:border-brand-crimson"
             >
               {years.map((optionYear) => (
                 <option key={optionYear} value={optionYear}>
@@ -118,7 +118,7 @@ export default function BirthdatePicker({ value, onChange }) {
               type="button"
               aria-label="Previous month"
               onClick={() => changeMonth(-1)}
-              className="rounded-sm border border-zinc-700 p-2 text-zinc-300 transition hover:border-[#ff1e2d] hover:text-white"
+              className="rounded-sm border border-border-strong p-2 text-text-secondary transition hover:border-brand-crimson hover:text-white"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -127,13 +127,13 @@ export default function BirthdatePicker({ value, onChange }) {
               aria-label="Next month"
               disabled={year === currentYear && month === today.getMonth()}
               onClick={() => changeMonth(1)}
-              className="rounded-sm border border-zinc-700 p-2 text-zinc-300 transition hover:border-[#ff1e2d] hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="rounded-sm border border-border-strong p-2 text-text-secondary transition hover:border-brand-crimson hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-7 gap-1 text-center font-tech text-[11px] font-bold tracking-wider text-zinc-500 uppercase">
+          <div className="mt-4 grid grid-cols-7 gap-1 text-center font-tech text-[11px] font-bold tracking-wider text-text-muted uppercase">
             {WEEKDAYS.map((weekday) => (
               <span key={weekday} className="py-1">
                 {weekday}
@@ -155,10 +155,10 @@ export default function BirthdatePicker({ value, onChange }) {
                 }}
                 className={`aspect-square rounded-sm text-sm transition disabled:cursor-not-allowed disabled:opacity-20 ${
                   isSelected
-                    ? 'bg-[#c90818] font-bold text-white'
+                    ? 'bg-brand-crimson font-bold text-white'
                     : isCurrentMonth
-                      ? 'text-zinc-200 hover:bg-[#ff1e2d]/20 hover:text-white'
-                      : 'text-zinc-600 hover:bg-white/5 hover:text-zinc-300'
+                      ? 'text-text-primary hover:bg-brand-crimson/20 hover:text-white'
+                      : 'text-text-muted hover:bg-white/5 hover:text-text-secondary'
                 }`}
               >
                 {date.getDate()}
@@ -167,11 +167,11 @@ export default function BirthdatePicker({ value, onChange }) {
           </div>
 
           <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
-            <p className="text-xs text-zinc-500">Future dates are unavailable.</p>
+            <p className="text-xs text-text-muted">Future dates are unavailable.</p>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="inline-flex items-center gap-1 text-xs font-bold tracking-wider text-zinc-300 uppercase hover:text-white"
+              className="inline-flex items-center gap-1 text-xs font-bold tracking-wider text-text-secondary uppercase hover:text-white"
             >
               Close <ChevronDown className="h-3 w-3 rotate-180" />
             </button>

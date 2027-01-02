@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import EmberBackground from './components/EmberBackground'
+import { MotionConfig } from 'framer-motion'
+import ScrollProgress from './components/ScrollProgress'
 import Navbar from './components/Navbar'
 import Hero from './components/Hero'
 import BrandsBanner from './components/BrandsBanner'
@@ -12,65 +13,60 @@ import RegistrationSection from './components/RegistrationSection'
 import Footer from './components/Footer'
 import { EventDetailModal } from './components/EventModal'
 import { EVENTS } from './data/events'
-import { createSupabaseBrowserClient } from './lib/supabase/client'
 
 export default function App() {
-  const [selectedEventIds, setSelectedEventIds] = useState(['venture-tournament'])
+  const [selectedEventIds, setSelectedEventIds] = useState([])
   const [inspectedEvent, setInspectedEvent] = useState(null)
   const [authUser, setAuthUser] = useState(null)
   const [authLoaded, setAuthLoaded] = useState(false)
 
   useEffect(() => {
     let isMounted = true
-    let supabase
+    let subscription
 
-    try {
-      supabase = createSupabaseBrowserClient()
-    } catch (error) {
-      console.error('Could not initialize account access:', error)
+    const settle = (user) => {
+      if (!isMounted) return
+      setAuthUser(user)
       setAuthLoaded(true)
-      return undefined
     }
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (isMounted) {
-        setAuthUser(session?.user ?? null)
-        setAuthLoaded(true)
+    // Loaded after first paint: the page is readable before account state is known
+    const loadAccount = async () => {
+      // No session cookie means signed out, so skip downloading the account library
+      if (!document.cookie.includes('-auth-token')) {
+        settle(null)
+        return
       }
-    })
+      try {
+        const { createSupabaseBrowserClient } = await import('./lib/supabase/client')
+        if (!isMounted) return
+        const supabase = createSupabaseBrowserClient()
 
-    supabase.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (error) {
-          throw error
-        }
-        if (isMounted) {
-          setAuthUser(data.session?.user ?? null)
-          setAuthLoaded(true)
-        }
-      })
-      .catch((error) => {
+        subscription = supabase.auth.onAuthStateChange((_event, session) => {
+          settle(session?.user ?? null)
+        }).data.subscription
+
+        const { data, error } = await supabase.auth.getSession()
+        if (error) throw error
+        settle(data.session?.user ?? null)
+      } catch (error) {
         console.error('Could not load account access:', error)
-        if (isMounted) {
-          setAuthUser(null)
-          setAuthLoaded(true)
-        }
-      })
+        settle(null)
+      }
+    }
+    loadAccount()
 
     return () => {
       isMounted = false
-      subscription.unsubscribe()
+      subscription?.unsubscribe()
     }
   }, [])
 
   const scrollToSection = (id) => {
     const el = document.getElementById(id)
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
+    if (!el) return
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' })
   }
 
   const handleToggleEvent = (eventId) => {
@@ -95,51 +91,53 @@ export default function App() {
   }
 
   return (
-    <div className="relative min-h-dvh overflow-x-clip bg-[#050507] text-zinc-100">
-      <EmberBackground />
+    <MotionConfig reducedMotion="user">
+      <div className="relative min-h-dvh overflow-x-clip bg-bg-primary text-text-primary">
+        <ScrollProgress />
 
-      <Navbar
-        authUser={authUser}
-        authLoaded={authLoaded}
-      />
-
-      <main>
-        <Hero
-          onExploreEvents={() => scrollToSection('events')}
-          onJumpRegister={() => handleSelectAndJumpRegister()}
-        />
-
-        <BrandsBanner />
-
-        <AboutAndRules showRules={false} />
-
-        <EventsArena
-          selectedIds={selectedEventIds}
-          onSelectForRegister={handleSelectAndJumpRegister}
-          onInspectEvent={(event) => setInspectedEvent(event)}
-        />
-
-        <SpotlightFeatures onQuickSelectEvent={handleSelectAndJumpRegister} />
-
-        <AboutAndRules showAbout={false} />
-
-        <RegistrationSection
+        <Navbar
           authUser={authUser}
           authLoaded={authLoaded}
-          selectedIds={selectedEventIds}
-          onToggleEvent={handleToggleEvent}
-          onSelectAllEvents={handleSelectAllEvents}
-          onClearEvents={handleClearEvents}
         />
-      </main>
 
-      <Footer onJumpRegister={() => handleSelectAndJumpRegister()} />
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          <Hero
+            onExploreEvents={() => scrollToSection('events')}
+            onJumpRegister={() => handleSelectAndJumpRegister()}
+          />
 
-      <EventDetailModal
-        event={inspectedEvent}
-        onClose={() => setInspectedEvent(null)}
-        onRegister={handleSelectAndJumpRegister}
-      />
-    </div>
+          <AboutAndRules showRules={false} />
+
+          <EventsArena
+            selectedIds={selectedEventIds}
+            onSelectForRegister={handleSelectAndJumpRegister}
+            onInspectEvent={(event) => setInspectedEvent(event)}
+          />
+
+          <SpotlightFeatures onQuickSelectEvent={handleSelectAndJumpRegister} />
+
+          <AboutAndRules showAbout={false} />
+
+          <BrandsBanner />
+
+          <RegistrationSection
+            authUser={authUser}
+            authLoaded={authLoaded}
+            selectedIds={selectedEventIds}
+            onToggleEvent={handleToggleEvent}
+            onSelectAllEvents={handleSelectAllEvents}
+            onClearEvents={handleClearEvents}
+          />
+        </main>
+
+        <Footer onJumpRegister={() => handleSelectAndJumpRegister()} />
+
+        <EventDetailModal
+          event={inspectedEvent}
+          onClose={() => setInspectedEvent(null)}
+          onRegister={handleSelectAndJumpRegister}
+        />
+      </div>
+    </MotionConfig>
   )
 }

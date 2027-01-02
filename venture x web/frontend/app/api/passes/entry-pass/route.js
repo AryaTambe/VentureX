@@ -1,15 +1,35 @@
 import QRCode from 'qrcode'
-import { createSupabaseAdminClient } from '../../../../src/lib/server/supabase-admin'
-import { getCurrentAccount } from '../../../../src/lib/server/current-account'
+import { createSupabaseAdminClient } from '@/lib/server/supabase-admin'
+import { getCurrentAccount } from '@/lib/server/current-account'
 
 function escapeXml(value) {
-  return String(value || '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;')
-    .replace(/\s+/g, ' ')
+  return (
+    String(value || '')
+      // Characters that are not allowed in XML would make the whole pass unreadable
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;')
+      .replace(/\s+/g, ' ')
+  )
+}
+
+const TEXT_WIDTH = 610
+
+/** Shrinks, then shortens, one line of text so it never reaches the QR code. */
+function fitText(value, size, minSize) {
+  const text = String(value || '').trim()
+  const widthAt = (fontSize, length) => length * fontSize * 0.58
+  const fitted = Math.max(
+    minSize,
+    Math.min(size, Math.floor(TEXT_WIDTH / (text.length * 0.58 || 1))),
+  )
+  const maxLength = Math.floor(TEXT_WIDTH / (fitted * 0.58))
+  const shown =
+    widthAt(fitted, text.length) > TEXT_WIDTH ? `${text.slice(0, maxLength - 1)}…` : text
+  return { size: fitted, text: escapeXml(shown) }
 }
 
 export async function GET() {
@@ -18,7 +38,10 @@ export async function GET() {
     return Response.json({ error: 'Sign in to download your entry pass.' }, { status: 401 })
   }
   if (account.profile?.role !== 'user') {
-    return Response.json({ error: 'An attendee account is required to download this pass.' }, { status: 403 })
+    return Response.json(
+      { error: 'An attendee account is required to download this pass.' },
+      { status: 403 },
+    )
   }
 
   const admin = createSupabaseAdminClient()
@@ -67,8 +90,8 @@ export async function GET() {
   }
 
   const passId = `VX-${new Date(registration.created_at).getFullYear()}-${registration.admit_card_token.slice(0, 8).toUpperCase()}`
-  const fullName = escapeXml(account.profile.full_name)
-  const college = escapeXml(account.profile.college)
+  const fullName = fitText(account.profile.full_name, 32, 20)
+  const college = fitText(account.profile.college, 23, 15)
   const phone = escapeXml(account.profile.phone)
   const qrViewBox = escapeXml(viewBox)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600">
@@ -77,12 +100,12 @@ export async function GET() {
   <text x="64" y="96" fill="#ff5965" font-family="Arial,sans-serif" font-size="24" font-weight="700" letter-spacing="4">E-CELL • KIIC</text>
   <text x="64" y="164" fill="#ffffff" font-family="Arial,sans-serif" font-size="42" font-weight="900">VENTURE X ENTRY PASS</text>
   <text x="64" y="232" fill="#ff7a85" font-family="Arial,sans-serif" font-size="30" font-weight="700">${escapeXml(passId)}</text>
-  <text x="64" y="322" fill="#ffffff" font-family="Arial,sans-serif" font-size="32" font-weight="700">${fullName}</text>
-  <text x="64" y="376" fill="#c4c4cc" font-family="Arial,sans-serif" font-size="23">${college}</text>
+  <text x="64" y="322" fill="#ffffff" font-family="Arial,sans-serif" font-size="${fullName.size}" font-weight="700">${fullName.text}</text>
+  <text x="64" y="376" fill="#c4c4cc" font-family="Arial,sans-serif" font-size="${college.size}">${college.text}</text>
   <text x="64" y="424" fill="#c4c4cc" font-family="Arial,sans-serif" font-size="21">${phone}</text>
   <text x="64" y="520" fill="#8f8f99" font-family="Arial,sans-serif" font-size="17">Present this pass at the event entrance.</text>
   <svg xmlns="http://www.w3.org/2000/svg" x="710" y="220" width="220" height="220" viewBox="${qrViewBox}">${qrContents}</svg>
-  <text x="710" y="470" fill="#c4c4cc" font-family="Arial,sans-serif" font-size="16" text-anchor="middle">SCAN AT THE ENTRY DESK</text>
+  <text x="820" y="470" fill="#c4c4cc" font-family="Arial,sans-serif" font-size="16" text-anchor="middle">SCAN AT THE ENTRY DESK</text>
 </svg>`
 
   return new Response(svg, {

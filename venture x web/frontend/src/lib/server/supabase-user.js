@@ -21,8 +21,13 @@ export async function createSupabaseUserClient() {
         return cookieStore.getAll()
       },
       setAll(cookiesToSet) {
-        for (const { name, value, options } of cookiesToSet) {
-          cookieStore.set(name, value, options)
+        try {
+          for (const { name, value, options } of cookiesToSet) {
+            cookieStore.set(name, value, options)
+          }
+        } catch {
+          // Called from a Server Component where response cookies are read-only.
+          // Route Handlers (and a future proxy.js if added) persist refreshed cookies.
         }
       },
     },

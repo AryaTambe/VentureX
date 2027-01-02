@@ -1,11 +1,11 @@
-import { createSupabaseAdminClient } from '../../../../src/lib/server/supabase-admin'
-import { createSupabaseUserClient } from '../../../../src/lib/server/supabase-user'
+import { isSameOriginRequest } from '@/lib/server/request-origin'
+import { createSupabaseAdminClient } from '@/lib/server/supabase-admin'
+import { createSupabaseUserClient } from '@/lib/server/supabase-user'
 
 const INVALID_CREDENTIALS = 'Invalid email/username or password.'
 
 export async function POST(request) {
-  const requestOrigin = new URL(request.url).origin
-  if (request.headers.get('origin') !== requestOrigin) {
+  if (!isSameOriginRequest(request)) {
     return Response.json({ error: 'This sign-in request is not allowed.' }, { status: 403 })
   }
 

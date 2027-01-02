@@ -1,26 +1,34 @@
-import { motion } from 'framer-motion'
+'use client'
 
-export function ECellLogo({ className = 'h-10' }) {
+import { useEffect, useId, useRef } from 'react'
+import { motion, useMotionValue, useSpring } from 'framer-motion'
+import { ORBIT_DURATION_SECONDS } from '@/lib/motion'
+import { useHydratedReducedMotion } from '@/lib/use-hero-pin'
+
+const POINTER_SPRING = { stiffness: 120, damping: 24, mass: 0.6 }
+
+export function ECellLogo({ className = '' }) {
+  const gradId = useId()
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg viewBox="0 0 44 44" className="h-9 w-9 shrink-0" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 44 44" className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" fill="none" aria-hidden="true">
         <path
           d="M12 10C16 7 29 7 32 10C26 11 18 11 15 15C13 18 17 20 26 20C21 22 14 23 13 28C12 33 21 35 32 33C26 37 14 37 10 31C8 26 11 22 15 20C10 18 9 13 12 10Z"
-          fill="url(#ecellGrad)"
+          fill={`url(#${gradId})`}
         />
         <defs>
-          <linearGradient id="ecellGrad" x1="10" y1="8" x2="32" y2="36" gradientUnits="userSpaceOnUse">
+          <linearGradient id={gradId} x1="10" y1="8" x2="32" y2="36" gradientUnits="userSpaceOnUse">
             <stop stopColor="#FFFFFF" />
-            <stop offset="0.6" stopColor="#D4D4D8" />
-            <stop offset="1" stopColor="#FF1E2D" />
+            <stop offset="0.7" stopColor="#D4D4DC" />
+            <stop offset="1" stopColor="#E01A28" />
           </linearGradient>
         </defs>
       </svg>
       <div className="leading-tight">
-        <div className="font-tech text-xs font-bold tracking-[0.18em] text-white uppercase">
+        <div className="font-tech text-xs font-bold tracking-[0.2em] text-text-primary uppercase">
           E-Cell
         </div>
-        <div className="text-[10px] font-medium tracking-wider text-zinc-400">
+        <div className="text-[11px] font-medium tracking-wide text-text-muted">
           Kirti College
         </div>
       </div>
@@ -28,35 +36,37 @@ export function ECellLogo({ className = 'h-10' }) {
   )
 }
 
-export function KIICLogo({ className = 'h-10' }) {
+export function KIICLogo({ className = '' }) {
+  const flame1Id = useId()
+  const flame2Id = useId()
   return (
     <div className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg viewBox="0 0 44 44" className="h-9 w-9 shrink-0" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 44 44" className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" fill="none" aria-hidden="true">
         <path
           d="M22 5C18 12 19 18 24 22C28 25 27 32 21 37C31 35 36 27 33 18C31 12 26 8 22 5Z"
-          fill="url(#kiicFlame1)"
+          fill={`url(#${flame1Id})`}
         />
         <path
           d="M14 14C10 21 12 30 19 35C16 29 17 24 21 21C18 19 15 17 14 14Z"
-          fill="url(#kiicFlame2)"
+          fill={`url(#${flame2Id})`}
         />
         <defs>
-          <linearGradient id="kiicFlame1" x1="20" y1="5" x2="30" y2="37" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#FF6B4A" />
-            <stop offset="0.55" stopColor="#FF1E2D" />
+          <linearGradient id={flame1Id} x1="20" y1="5" x2="30" y2="37" gradientUnits="userSpaceOnUse">
+            <stop stopColor="#FF6B5A" />
+            <stop offset="0.55" stopColor="#E01A28" />
             <stop offset="1" stopColor="#8D0801" />
           </linearGradient>
-          <linearGradient id="kiicFlame2" x1="12" y1="14" x2="20" y2="35" gradientUnits="userSpaceOnUse">
+          <linearGradient id={flame2Id} x1="12" y1="14" x2="20" y2="35" gradientUnits="userSpaceOnUse">
             <stop stopColor="#FCA5A5" />
             <stop offset="1" stopColor="#DC2626" />
           </linearGradient>
         </defs>
       </svg>
       <div className="leading-tight">
-        <div className="font-tech text-xs font-bold tracking-[0.2em] text-[#ff4d58] uppercase">
+        <div className="font-tech text-xs font-bold tracking-[0.2em] text-brand-soft uppercase">
           KIIC
         </div>
-        <div className="text-[10px] font-medium tracking-wide text-zinc-400">
+        <div className="text-[11px] font-medium tracking-wide text-text-muted">
           Kirti Innovation &amp; Incubation
         </div>
       </div>
@@ -64,73 +74,152 @@ export function KIICLogo({ className = 'h-10' }) {
   )
 }
 
-export function VentureXHeroMark() {
+/**
+ * Hero wordmark. Always renders the complete name.
+ * `scrub` (optional) carries scroll-linked motion values from the pinned Hero:
+ *   ventureX, ventureOpacity, xShift, xLift, xScale, orbitScale, orbitOpacity,
+ *   plus the plain numbers markScale and glow
+ * `xRef` exposes the untransformed slot of the X so the Hero can measure it.
+ */
+export function VentureXHeroMark({ scrub = null, xRef = null }) {
+  const orbitRef = useRef(null)
+  const orbitGradId = useId()
+  const orbitPathId = useId()
+  const orbGlowId = useId()
+  const reducedMotion = useHydratedReducedMotion()
+  const pointerX = useMotionValue(0)
+  const pointerY = useMotionValue(0)
+  const driftX = useSpring(pointerX, POINTER_SPRING)
+  const driftY = useSpring(pointerY, POINTER_SPRING)
+
+  useEffect(() => {
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+    if (!canHover || reducedMotion) return undefined
+
+    const onMove = (event) => {
+      pointerX.set((event.clientX / window.innerWidth - 0.5) * 16)
+      pointerY.set((event.clientY / window.innerHeight - 0.5) * 12)
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [reducedMotion, pointerX, pointerY])
+
+  // The orbit only runs while it is on screen
+  useEffect(() => {
+    const svg = orbitRef.current
+    if (!svg || typeof IntersectionObserver === 'undefined') return undefined
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) svg.unpauseAnimations?.()
+      else svg.pauseAnimations?.()
+    })
+    observer.observe(svg)
+    return () => observer.disconnect()
+  }, [])
+
+  // Centered ellipse path at (380, 112), rx=344, ry=80 inside rotated <g>
+  const ellipsePath = 'M 36,112 A 344,80 0 1,0 724,112 A 344,80 0 1,0 36,112'
+  const orbitDur = `${ORBIT_DURATION_SECONDS}s`
+
   return (
-    <div className="relative mx-auto inline-flex select-none items-center justify-center px-4 py-4 sm:px-10 sm:py-6">
-      {/* Animated Crimson Orbital Ring (SVG) */}
-      <svg
+    <div className="relative mx-auto inline-flex max-w-full select-none items-center justify-center px-2 py-4 sm:px-10 sm:py-6">
+      {/* Elliptical red orbital path behind the wordmark with travelling light point */}
+      <motion.svg
+        ref={orbitRef}
         viewBox="0 0 760 220"
+        style={scrub ? { scale: scrub.orbitScale, opacity: scrub.orbitOpacity } : undefined}
         className="pointer-events-none absolute inset-0 h-full w-full overflow-visible"
         fill="none"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="orbitRing" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="rgba(255,30,45,0)" />
-            <stop offset="22%" stopColor="rgba(255,30,45,0.85)" />
-            <stop offset="50%" stopColor="rgba(255,140,120,0.95)" />
-            <stop offset="82%" stopColor="rgba(255,30,45,0.85)" />
-            <stop offset="100%" stopColor="rgba(255,30,45,0)" />
+          <linearGradient id={orbitGradId} x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="rgba(224,26,40,0.12)" />
+            <stop offset="28%" stopColor="rgba(224,26,40,0.68)" />
+            <stop offset="50%" stopColor="rgba(255,143,150,0.88)" />
+            <stop offset="72%" stopColor="rgba(224,26,40,0.68)" />
+            <stop offset="100%" stopColor="rgba(224,26,40,0.12)" />
           </linearGradient>
-          <filter id="redBloom" x="-20%" y="-40%" width="140%" height="180%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
+          <radialGradient id={orbGlowId}>
+            <stop offset="0%" stopColor="#ffffff" />
+            <stop offset="22%" stopColor="#ffffff" />
+            <stop offset="34%" stopColor="rgba(255,59,71,0.6)" />
+            <stop offset="100%" stopColor="rgba(255,59,71,0)" />
+          </radialGradient>
         </defs>
 
-        {/* Sweeping orbital halo around VentureX */}
-        <motion.ellipse
-          cx="380"
-          cy="112"
-          rx="345"
-          ry="82"
-          transform="rotate(-5 380 112)"
-          stroke="url(#orbitRing)"
-          strokeWidth="2.5"
-          filter="url(#redBloom)"
-          initial={{ pathLength: 0.25, opacity: 0.45 }}
-          animate={{ pathLength: [0.35, 0.95, 0.35], opacity: [0.55, 0.95, 0.55] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
-        {/* Secondary fine silver-crimson arc */}
-        <ellipse
-          cx="380"
-          cy="114"
-          rx="362"
-          ry="90"
-          transform="rotate(-5 380 114)"
-          stroke="rgba(255, 30, 45, 0.22)"
-          strokeWidth="1"
-          strokeDasharray="10 14"
-        />
-      </svg>
-
-      {/* Main VentureX Display Typography */}
-      <h1 className="relative z-10 flex items-baseline font-display text-5xl font-black tracking-tight sm:text-7xl md:text-8xl lg:text-[6.4rem]">
-        <span className="text-chrome italic tracking-[-0.03em]">Venture</span>
-        <span className="relative ml-1 inline-block">
-          <span className="text-crimson-x italic">X</span>
-          {/* Lens flare on top-right tip of the X */}
-          <motion.span
-            aria-hidden="true"
-            animate={{ scale: [0.85, 1.25, 0.85], opacity: [0.75, 1, 0.75] }}
-            transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-            className="pointer-events-none absolute -right-2 top-1 h-4 w-4 rounded-full bg-white shadow-[0_0_24px_8px_rgba(255,40,55,0.95)] sm:-right-3 sm:top-2 sm:h-5 sm:w-5"
+        <g transform="rotate(-4.5 380 112)">
+          {/* Outer faint architectural ellipse */}
+          <ellipse
+            cx="380"
+            cy="112"
+            rx="362"
+            ry="92"
+            stroke="rgba(244, 244, 244, 0.08)"
+            strokeWidth="1"
+            strokeDasharray="6 18"
           />
+
+          {/* Primary thin red elliptical orbital track */}
+          <path
+            id={orbitPathId}
+            d={ellipsePath}
+            stroke={`url(#${orbitGradId})`}
+            strokeWidth="1.4"
+          />
+
+          {/* Continuous travelling light point */}
+          {!reducedMotion ? (
+            <circle r="13" fill={`url(#${orbGlowId})`}>
+              <animateMotion dur={orbitDur} repeatCount="indefinite">
+                <mpath href={`#${orbitPathId}`} />
+              </animateMotion>
+            </circle>
+          ) : (
+            <circle cx="650" cy="56" r="13" fill={`url(#${orbGlowId})`} />
+          )}
+        </g>
+      </motion.svg>
+
+      <h1 className="type-monument relative z-10 inline-flex items-baseline whitespace-nowrap">
+        <span className="sr-only">VentureX</span>
+
+        <motion.span
+          aria-hidden="true"
+          style={scrub ? { x: scrub.ventureX, opacity: scrub.ventureOpacity } : undefined}
+          className="text-chrome inline-block italic"
+        >
+          Venture
+        </motion.span>
+
+        <span ref={xRef} aria-hidden="true" className="relative ml-[0.07em] inline-block">
+          {scrub ? (
+            <>
+              {/* Keeps the layout slot while the scalable copy is positioned over it */}
+              <span className="invisible italic">X</span>
+              {/* Painted at its largest size and scaled down, so it stays sharp when it grows */}
+              <motion.span
+                style={{ x: scrub.xShift, y: scrub.xLift }}
+                className="absolute inset-0 flex items-center justify-center"
+              >
+                <motion.span
+                  style={{ scale: scrub.xScale, fontSize: `${scrub.markScale}em` }}
+                  className="block shrink-0 will-change-transform"
+                >
+                  <span
+                    className="text-venture-x block italic"
+                    style={{ '--mark-glow': `${scrub.glow * scrub.markScale}px` }}
+                  >
+                    X
+                  </span>
+                </motion.span>
+              </motion.span>
+            </>
+          ) : (
+            <motion.span style={{ x: driftX, y: driftY }} className="inline-block">
+              <span className="text-venture-x inline-block italic">X</span>
+            </motion.span>
+          )}
         </span>
       </h1>
     </div>
@@ -139,94 +228,41 @@ export function VentureXHeroMark() {
 
 export function EventArtwork({ type, className = 'h-14 w-14' }) {
   switch (type) {
-    case 'star-ai':
-      return (
-        <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
-          <polygon
-            points="40,6 49,28 73,29 54,44 61,68 40,54 19,68 26,44 7,29 31,28"
-            stroke="#FF1E2D"
-            strokeWidth="2.5"
-            fill="rgba(255,30,45,0.14)"
-          />
-          <circle cx="40" cy="31" r="6" fill="#F4F4F5" />
-          <path d="M26 54C29 44 34 40 40 40C46 40 51 44 54 54" fill="#F4F4F5" />
-          <path d="M16 24L25 32M64 24L55 32" stroke="#FF7A85" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-      )
-    case 'mystery-box':
-      return (
-        <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
-          <rect
-            x="16"
-            y="22"
-            width="48"
-            height="42"
-            rx="4"
-            fill="#140709"
-            stroke="#FF1E2D"
-            strokeWidth="2.4"
-          />
-          <path d="M14 26L40 13L66 26L40 36L14 26Z" fill="#28090E" stroke="#FF4D58" strokeWidth="2" />
-          <text
-            x="40"
-            y="55"
-            textAnchor="middle"
-            fill="#FF1E2D"
-            fontSize="24"
-            fontWeight="900"
-            fontFamily="Orbitron, sans-serif"
-          >
-            ?
-          </text>
-          <circle cx="24" cy="14" r="2" fill="#FF7A85" />
-          <circle cx="58" cy="15" r="2" fill="#FF7A85" />
-        </svg>
-      )
     case 'circuit-brain':
       return (
         <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
           <path
             d="M38 18C27 18 22 26 23 34C18 37 18 47 24 51C24 58 30 63 38 62V18Z"
-            fill="rgba(255,30,45,0.22)"
-            stroke="#FF1E2D"
-            strokeWidth="2.2"
+            fill="rgba(224,26,40,0.16)"
+            stroke="#E01A28"
+            strokeWidth="2"
           />
           <path
             d="M42 18C53 18 58 26 57 34C62 37 62 47 56 51C56 58 50 63 42 62V18Z"
-            fill="rgba(255,255,255,0.08)"
-            stroke="#E4E4E7"
-            strokeWidth="2.2"
+            fill="rgba(244,244,242,0.05)"
+            stroke="#F4F4F2"
+            strokeWidth="2"
           />
-          <path d="M18 30H8M16 42H6M20 54H10M62 30H72M64 42H74M60 54H70" stroke="#FF4D58" strokeWidth="1.8" strokeLinecap="round" />
-          <circle cx="8" cy="30" r="2.2" fill="#FF1E2D" />
-          <circle cx="72" cy="30" r="2.2" fill="#FFFFFF" />
-          <circle cx="6" cy="42" r="2.2" fill="#FF1E2D" />
-          <circle cx="74" cy="42" r="2.2" fill="#FFFFFF" />
-        </svg>
-      )
-    case 'tech-mic':
-      return (
-        <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
-          <circle cx="40" cy="32" r="22" stroke="rgba(255,30,45,0.35)" strokeWidth="1.5" strokeDasharray="4 4" />
-          <rect x="30" y="14" width="20" height="28" rx="10" fill="#18181B" stroke="#E4E4E7" strokeWidth="2.3" />
-          <path d="M32 23H48M32 29H48M32 35H48" stroke="#FF1E2D" strokeWidth="1.8" />
-          <path d="M24 34C24 44 31 50 40 50C49 50 56 44 56 34" stroke="#FF4D58" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M40 50V64M30 64H50" stroke="#E4E4E7" strokeWidth="2.4" strokeLinecap="round" />
+          <path d="M18 30H8M16 42H6M20 54H10M62 30H72M64 42H74M60 54H70" stroke="#FF8F96" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="8" cy="30" r="2" fill="#E01A28" />
+          <circle cx="72" cy="30" r="2" fill="#F4F4F2" />
+          <circle cx="6" cy="42" r="2" fill="#E01A28" />
+          <circle cx="74" cy="42" r="2" fill="#F4F4F2" />
         </svg>
       )
     case 'latent-mic':
       return (
         <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
-          <circle cx="40" cy="35" r="26" stroke="rgba(255,30,45,0.3)" strokeWidth="1.5" />
-          <rect x="31" y="15" width="18" height="26" rx="9" fill="#27090D" stroke="#FF1E2D" strokeWidth="2.4" />
-          <path d="M40 41V63M31 63H49" stroke="#F4F4F5" strokeWidth="2.4" strokeLinecap="round" />
-          <rect x="47" y="10" width="26" height="16" rx="3" fill="#FF1E2D" />
+          <circle cx="40" cy="35" r="26" stroke="rgba(224,26,40,0.28)" strokeWidth="1.25" />
+          <rect x="31" y="15" width="18" height="26" rx="9" fill="#1A0609" stroke="#E01A28" strokeWidth="2" />
+          <path d="M40 41V63M31 63H49" stroke="#F4F4F2" strokeWidth="2" strokeLinecap="round" />
+          <rect x="47" y="10" width="26" height="16" rx="2" fill="#E01A28" />
           <text
             x="60"
             y="21"
             textAnchor="middle"
-            fill="#FFFFFF"
-            fontSize="9"
+            fill="#F4F4F2"
+            fontSize="8.5"
             fontWeight="800"
             fontFamily="Orbitron, sans-serif"
           >
@@ -234,26 +270,11 @@ export function EventArtwork({ type, className = 'h-14 w-14' }) {
           </text>
         </svg>
       )
-    case 'rocket-mic':
     default:
       return (
         <svg viewBox="0 0 80 80" className={className} fill="none" aria-hidden="true">
-          <path
-            d="M40 10C48 20 51 33 49 48H31C29 33 32 20 40 10Z"
-            fill="url(#rocketBody)"
-            stroke="#F4F4F5"
-            strokeWidth="2"
-          />
-          <circle cx="40" cy="29" r="5" fill="#FF1E2D" stroke="#FFFFFF" strokeWidth="1.5" />
-          <path d="M31 38L22 48L31 48M49 38L58 48L49 48" fill="#B80415" stroke="#FF4D58" strokeWidth="1.6" />
-          <path d="M35 50L40 69L45 50Z" fill="#FF4D58" />
-          <path d="M38 50L40 62L42 50Z" fill="#FEF08A" />
-          <defs>
-            <linearGradient id="rocketBody" x1="31" y1="10" x2="49" y2="48" gradientUnits="userSpaceOnUse">
-              <stop stopColor="#FFFFFF" />
-              <stop offset="1" stopColor="#71717A" />
-            </linearGradient>
-          </defs>
+          <circle cx="40" cy="40" r="26" stroke="#E01A28" strokeWidth="1.8" fill="rgba(224,26,40,0.08)" />
+          <path d="M40 24L45 36L58 37L48 46L51 58L40 51L29 58L32 46L22 37L35 36L40 24Z" stroke="#F4F4F2" strokeWidth="1.8" />
         </svg>
       )
   }
